@@ -1,0 +1,294 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private player progression profile synced across devices.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "avatarId": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": [
+            "google",
+            "royal-sovereign",
+            "empress-aurelia",
+            "baron-vance",
+            "countess-mira",
+            "grand-vizier",
+            "golden-knight"
+          ]
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 512,
+          "pattern": "^(|https://[a-zA-Z0-9._\\-/%?=&:+~]+)$"
+        },
+        "trophies": {
+          "type": "number"
+        },
+        "coins": {
+          "type": "number"
+        },
+        "gamesPlayed": {
+          "type": "number"
+        },
+        "wins": {
+          "type": "number"
+        },
+        "captures": {
+          "type": "number"
+        },
+        "sixesRolled": {
+          "type": "number"
+        },
+        "streak": {
+          "type": "number"
+        },
+        "longestStreak": {
+          "type": "number"
+        },
+        "winStreak": {
+          "type": "number"
+        },
+        "lastActiveDate": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "lastDailyRewardDate": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "lastSpinDate": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "unlockedThemes": {
+          "type": "array"
+        },
+        "equippedTheme": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": ["royal-heritage", "emerald-courtyard", "sandstone-palace", "midnight-obsidian", "imperial-jade"]
+        },
+        "unlockedDiceSkins": {
+          "type": "array"
+        },
+        "equippedDiceSkin": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": ["carved-ivory", "gilded-brass", "imperial-jade", "obsidian-gold", "ruby-enamel"]
+        },
+        "unlockedPawnSkins": {
+          "type": "array"
+        },
+        "equippedPawnSkin": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": ["classic-crown", "royal-diamond", "lotus-crest", "knight-shield", "star-medallion"]
+        },
+        "soundTheme": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": ["royal-harpsichord", "classic-wood", "brass-bell"]
+        },
+        "achievements": {
+          "type": "array"
+        },
+        "recentMatches": {
+          "type": "array"
+        },
+        "dailyProgress": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "trophies",
+        "coins",
+        "gamesPlayed",
+        "wins",
+        "captures",
+        "sixesRolled",
+        "streak",
+        "lastActiveDate",
+        "unlockedThemes",
+        "equippedTheme",
+        "dailyProgress",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII competitive ranking record for global leaderboard queries.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "avatarId": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": [
+            "google",
+            "royal-sovereign",
+            "empress-aurelia",
+            "baron-vance",
+            "countess-mira",
+            "grand-vizier",
+            "golden-knight"
+          ]
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 512,
+          "pattern": "^(|https://[a-zA-Z0-9._\\-/%?=&:+~]+)$"
+        },
+        "trophies": {
+          "type": "number"
+        },
+        "wins": {
+          "type": "number"
+        },
+        "gamesPlayed": {
+          "type": "number"
+        },
+        "streak": {
+          "type": "number"
+        },
+        "equippedTheme": {
+          "type": "string",
+          "maxLength": 32,
+          "enum": ["royal-heritage", "emerald-courtyard", "sandstone-palace", "midnight-obsidian", "imperial-jade"]
+        },
+        "isPublic": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "trophies",
+        "wins",
+        "gamesPlayed",
+        "streak",
+        "equippedTheme",
+        "isPublic",
+        "updatedAt"
+      ]
+    },
+    "GameRoom": {
+      "title": "GameRoom",
+      "description": "Real-time multiplayer Ludo room with bounded players, 5 game modes, synchronized game state, animated stickers, and bounded chat.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 6,
+          "pattern": "^[A-Z0-9]{6}$"
+        },
+        "hostUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["classic", "rush", "powerup", "team", "blitz"]
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "private"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["waiting", "playing", "finished"]
+        },
+        "maxPlayers": {
+          "type": "number"
+        },
+        "playerUids": {
+          "type": "array"
+        },
+        "players": {
+          "type": "array"
+        },
+        "gameState": {
+          "type": "object"
+        },
+        "reaction": {
+          "type": "object"
+        },
+        "chatMessages": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "code",
+        "hostUid",
+        "mode",
+        "visibility",
+        "status",
+        "maxPlayers",
+        "playerUids",
+        "players",
+        "gameState",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user progression document readable and writable strictly by the owning authenticated user."
+    },
+    "/leaderboard/{uid}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII leaderboard standings document writable only by the owning user."
+    },
+    "/rooms/{roomId}": {
+      "schema": { "$ref": "#/entities/GameRoom" },
+      "description": "Real-time multiplayer Ludo match room keyed by 6-character alphanumeric room code."
+    }
+  }
+}

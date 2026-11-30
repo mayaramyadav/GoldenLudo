@@ -1,0 +1,6 @@
+{
+  "name": "Loodu Royale",
+  "description": "Mobile-first real-time multiplayer Ludo crafted in Royal Heritage walnut, ivory, and brass with Classic and Quick Rush modes, global leaderboards, daily challenges, unlockable themes, and offline sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

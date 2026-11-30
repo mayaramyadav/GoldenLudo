@@ -1,0 +1,390 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidRoomId(id) {
+      return id is string && id.size() == 6 && id.matches('^[A-Z0-9]{6}$');
+    }
+
+    function isValidThemeId(theme) {
+      return theme is string && theme.size() <= 32 && theme in [
+        'royal-heritage',
+        'emerald-courtyard',
+        'sandstone-palace',
+        'midnight-obsidian',
+        'imperial-jade'
+      ];
+    }
+
+    function isValidDiceSkinId(skin) {
+      return skin is string && skin.size() <= 32 && skin in [
+        'carved-ivory',
+        'gilded-brass',
+        'imperial-jade',
+        'obsidian-gold',
+        'ruby-enamel'
+      ];
+    }
+
+    function isValidPawnSkinId(skin) {
+      return skin is string && skin.size() <= 32 && skin in [
+        'classic-crown',
+        'royal-diamond',
+        'lotus-crest',
+        'knight-shield',
+        'star-medallion'
+      ];
+    }
+
+    function isValidAvatarId(avatar) {
+      return avatar is string && avatar.size() <= 32 && avatar in [
+        'google',
+        'royal-sovereign',
+        'empress-aurelia',
+        'baron-vance',
+        'countess-mira',
+        'grand-vizier',
+        'golden-knight'
+      ];
+    }
+
+    function isValidAvatarUrl(url) {
+      return url is string && url.size() <= 512 && url.matches('^(|https://[a-zA-Z0-9._\\-/%?=&:+~]+)$');
+    }
+
+    function isValidSoundThemeId(soundTheme) {
+      return soundTheme is string && soundTheme.size() <= 32 && soundTheme in [
+        'royal-harpsichord',
+        'classic-wood',
+        'brass-bell'
+      ];
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'trophies', 'coins', 'gamesPlayed', 'wins',
+          'captures', 'sixesRolled', 'streak', 'lastActiveDate',
+          'unlockedThemes', 'equippedTheme', 'dailyProgress',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'avatarId', 'avatarUrl',
+          'trophies', 'coins', 'gamesPlayed', 'wins',
+          'captures', 'sixesRolled', 'streak', 'longestStreak', 'winStreak',
+          'lastActiveDate', 'lastDailyRewardDate', 'lastSpinDate',
+          'unlockedThemes', 'equippedTheme',
+          'unlockedDiceSkins', 'equippedDiceSkin',
+          'unlockedPawnSkins', 'equippedPawnSkin',
+          'soundTheme',
+          'achievements', 'recentMatches',
+          'dailyProgress', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40
+        && (!('avatarId' in data) || isValidAvatarId(data.avatarId))
+        && (!('avatarUrl' in data) || isValidAvatarUrl(data.avatarUrl))
+        && data.trophies is number && data.trophies >= 0 && data.trophies <= 1000000
+        && data.coins is number && data.coins >= 0 && data.coins <= 10000000
+        && data.gamesPlayed is number && data.gamesPlayed >= 0 && data.gamesPlayed <= 1000000
+        && data.wins is number && data.wins >= 0 && data.wins <= 1000000
+        && data.captures is number && data.captures >= 0 && data.captures <= 1000000
+        && data.sixesRolled is number && data.sixesRolled >= 0 && data.sixesRolled <= 5000000
+        && data.streak is number && data.streak >= 0 && data.streak <= 10000
+        && (!('longestStreak' in data) || (data.longestStreak is number && data.longestStreak >= 0 && data.longestStreak <= 10000))
+        && (!('winStreak' in data) || (data.winStreak is number && data.winStreak >= 0 && data.winStreak <= 10000))
+        && data.lastActiveDate is string && data.lastActiveDate.size() <= 16
+        && (!('lastDailyRewardDate' in data) || (data.lastDailyRewardDate is string && data.lastDailyRewardDate.size() <= 16))
+        && (!('lastSpinDate' in data) || (data.lastSpinDate is string && data.lastSpinDate.size() <= 16))
+        && data.unlockedThemes is list && data.unlockedThemes.size() >= 1 && data.unlockedThemes.size() <= 5
+        && data.unlockedThemes.hasOnly([
+          'royal-heritage',
+          'emerald-courtyard',
+          'sandstone-palace',
+          'midnight-obsidian',
+          'imperial-jade'
+        ])
+        && isValidThemeId(data.equippedTheme)
+        && (!('unlockedDiceSkins' in data) || (
+          data.unlockedDiceSkins is list
+          && data.unlockedDiceSkins.size() >= 1
+          && data.unlockedDiceSkins.size() <= 5
+          && data.unlockedDiceSkins.hasOnly([
+            'carved-ivory',
+            'gilded-brass',
+            'imperial-jade',
+            'obsidian-gold',
+            'ruby-enamel'
+          ])
+        ))
+        && (!('equippedDiceSkin' in data) || isValidDiceSkinId(data.equippedDiceSkin))
+        && (!('unlockedPawnSkins' in data) || (
+          data.unlockedPawnSkins is list
+          && data.unlockedPawnSkins.size() >= 1
+          && data.unlockedPawnSkins.size() <= 5
+          && data.unlockedPawnSkins.hasOnly([
+            'classic-crown',
+            'royal-diamond',
+            'lotus-crest',
+            'knight-shield',
+            'star-medallion'
+          ])
+        ))
+        && (!('equippedPawnSkin' in data) || isValidPawnSkinId(data.equippedPawnSkin))
+        && (!('soundTheme' in data) || isValidSoundThemeId(data.soundTheme))
+        && (!('achievements' in data) || (
+          data.achievements is list
+          && data.achievements.size() <= 12
+          && data.achievements.hasOnly([
+            'first-crown',
+            'hat-trick',
+            'master-hunter',
+            'lucky-sixes',
+            'blitz-victor',
+            'power-tactician',
+            'team-champion',
+            'royal-collector'
+          ])
+        ))
+        && (!('recentMatches' in data) || (
+          data.recentMatches is list
+          && data.recentMatches.size() <= 10
+          && (data.recentMatches.size() == 0 || data.recentMatches[0] is map)
+        ))
+        && data.dailyProgress is map && data.dailyProgress.size() <= 10
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'trophies', 'wins', 'gamesPlayed',
+          'streak', 'equippedTheme', 'isPublic', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'avatarId', 'avatarUrl',
+          'trophies', 'wins', 'gamesPlayed',
+          'streak', 'equippedTheme', 'isPublic', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40
+        && (!('avatarId' in data) || isValidAvatarId(data.avatarId))
+        && (!('avatarUrl' in data) || isValidAvatarUrl(data.avatarUrl))
+        && data.trophies is number && data.trophies >= 0 && data.trophies <= 1000000
+        && data.wins is number && data.wins >= 0 && data.wins <= 1000000
+        && data.gamesPlayed is number && data.gamesPlayed >= 0 && data.gamesPlayed <= 1000000
+        && data.streak is number && data.streak >= 0 && data.streak <= 10000
+        && isValidThemeId(data.equippedTheme)
+        && data.isPublic is bool && data.isPublic == true
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGameRoom(data) {
+      return data.keys().hasAll([
+          'code', 'hostUid', 'mode', 'visibility', 'status',
+          'maxPlayers', 'playerUids', 'players', 'gameState',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'code', 'hostUid', 'mode', 'visibility', 'status',
+          'maxPlayers', 'playerUids', 'players', 'gameState',
+          'reaction', 'chatMessages', 'createdAt', 'updatedAt'
+        ])
+        && isValidRoomId(data.code)
+        && isValidId(data.hostUid)
+        && data.mode is string && data.mode in ['classic', 'rush', 'powerup', 'team', 'blitz']
+        && data.visibility is string && data.visibility in ['public', 'private']
+        && data.status is string && data.status in ['waiting', 'playing', 'finished']
+        && data.maxPlayers is number && (data.maxPlayers == 2 || data.maxPlayers == 4)
+        && data.playerUids is list && data.playerUids.size() >= 1 && data.playerUids.size() <= 4
+        && data.playerUids[0] is string && data.playerUids[0].size() <= 128
+        && data.players is list && data.players.size() >= 1 && data.players.size() <= 4
+        && data.players[0] is map
+        && data.gameState is map && data.gameState.size() <= 24
+        && (!('reaction' in data) || (data.reaction is map && data.reaction.size() <= 6))
+        && (!('chatMessages' in data) || (
+          data.chatMessages is list
+          && data.chatMessages.size() <= 20
+          && (data.chatMessages.size() == 0 || data.chatMessages[0] is map)
+        ))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /users/{uid} (Strict Private Owner Access) ---
+    match /users/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'avatarId', 'avatarUrl',
+          'trophies', 'coins', 'gamesPlayed', 'wins',
+          'captures', 'sixesRolled', 'streak', 'longestStreak', 'winStreak',
+          'lastActiveDate', 'lastDailyRewardDate', 'lastSpinDate',
+          'unlockedThemes', 'equippedTheme',
+          'unlockedDiceSkins', 'equippedDiceSkin',
+          'unlockedPawnSkins', 'equippedPawnSkin',
+          'soundTheme',
+          'achievements', 'recentMatches',
+          'dailyProgress', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // --- Collection: /leaderboard/{uid} (Public Non-PII Standings) ---
+    match /leaderboard/{uid} {
+      allow get: if isValidId(uid) && (resource == null || existing().isPublic == true);
+      allow list: if existing().isPublic == true;
+      allow create: if isVerifiedUser()
+        && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidLeaderboardEntry(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidLeaderboardEntry(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'avatarId', 'avatarUrl',
+          'trophies', 'wins', 'gamesPlayed',
+          'streak', 'equippedTheme', 'isPublic', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // --- Collection: /rooms/{roomId} (Real-Time Multiplayer Rooms) ---
+    match /rooms/{roomId} {
+      allow get: if isSignedIn()
+        && isValidRoomId(roomId)
+        && (
+          resource == null
+          || existing().visibility == 'public'
+          || existing().status == 'waiting'
+          || request.auth.uid in existing().playerUids
+        );
+      allow list: if isSignedIn()
+        && existing().visibility == 'public'
+        && existing().status == 'waiting';
+      allow create: if isVerifiedUser()
+        && isValidRoomId(roomId)
+        && isValidGameRoom(incoming())
+        && incoming().code == roomId
+        && incoming().hostUid == request.auth.uid
+        && incoming().status == 'waiting'
+        && incoming().playerUids.size() == 1
+        && incoming().playerUids[0] == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidRoomId(roomId)
+        && isValidGameRoom(incoming())
+        && existing().status != 'finished'
+        && incoming().hostUid == existing().hostUid
+        && incoming().code == existing().code
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Join waiting room
+          (
+            existing().status == 'waiting'
+            && incoming().status == 'waiting'
+            && !(request.auth.uid in existing().playerUids)
+            && (request.auth.uid in incoming().playerUids)
+            && incoming().playerUids.size() == existing().playerUids.size() + 1
+            && incoming().playerUids.size() <= existing().maxPlayers
+            && incoming().diff(existing()).affectedKeys().hasOnly(['players', 'playerUids', 'updatedAt'])
+          )
+          ||
+          // Action: Host configure / fill bots / start match
+          (
+            existing().status == 'waiting'
+            && existing().hostUid == request.auth.uid
+            && (incoming().status == 'waiting' || incoming().status == 'playing')
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'players', 'playerUids', 'status', 'mode', 'maxPlayers', 'gameState', 'updatedAt'
+            ])
+          )
+          ||
+          // Action: Active match turn / dice / move / finish
+          (
+            existing().status == 'playing'
+            && (incoming().status == 'playing' || incoming().status == 'finished')
+            && (request.auth.uid in existing().playerUids)
+            && incoming().playerUids == existing().playerUids
+            && incoming().diff(existing()).affectedKeys().hasOnly(['gameState', 'status', 'updatedAt'])
+          )
+          ||
+          // Action: Live animated sticker reaction
+          (
+            (existing().status == 'waiting' || existing().status == 'playing')
+            && (request.auth.uid in existing().playerUids)
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly(['reaction', 'updatedAt'])
+          )
+          ||
+          // Action: Live bounded room chat message
+          (
+            (existing().status == 'waiting' || existing().status == 'playing')
+            && (request.auth.uid in existing().playerUids)
+            && incoming().status == existing().status
+            && incoming().diff(existing()).affectedKeys().hasOnly(['chatMessages', 'updatedAt'])
+          )
+          ||
+          // Action: Guest leave waiting room
+          (
+            existing().status == 'waiting'
+            && (request.auth.uid in existing().playerUids)
+            && !(request.auth.uid in incoming().playerUids)
+            && request.auth.uid != existing().hostUid
+            && incoming().status == 'waiting'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['players', 'playerUids', 'updatedAt'])
+          )
+        );
+      allow delete: if isVerifiedUser()
+        && isValidRoomId(roomId)
+        && existing().hostUid == request.auth.uid
+        && existing().status == 'waiting';
+    }
+  }
+}
