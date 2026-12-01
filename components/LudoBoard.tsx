@@ -234,7 +234,7 @@ export const LudoBoard: React.FC<LudoBoardProps> = ({
 
   return (
     <div
-      className="relative w-full aspect-square max-w-[min(95vw,calc(100dvh-268px),540px)] sm:max-w-[min(92vw,calc(100dvh-276px),580px)] lg:max-w-[min(78vh,660px)] mx-auto rounded-[20px] sm:rounded-[28px] p-1.5 sm:p-3.5 select-none"
+      className="relative w-full aspect-square min-w-[240px] max-w-[min(94vw,calc(100dvh-316px),520px)] sm:max-w-[min(90vw,calc(100dvh-280px),580px)] lg:max-w-[min(78vh,660px)] mx-auto rounded-[20px] sm:rounded-[28px] p-1.5 sm:p-3.5 select-none"
       style={{
         background: `linear-gradient(145deg, ${theme.boardFrame}, #160E0A)`,
         border: `2.5px solid ${theme.boardFrameBorder}`,

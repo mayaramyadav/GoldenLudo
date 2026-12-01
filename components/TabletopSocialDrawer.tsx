@@ -112,7 +112,7 @@ export const TabletopSocialDrawer: React.FC<TabletopSocialDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setTab('stickers')}
-                  className="min-h-[40px] rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="min-h-[44px] rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   style={{
                     backgroundColor: tab === 'stickers' ? theme.accentPrimary : 'transparent',
                     color: tab === 'stickers' ? theme.accentText : theme.textMuted,
@@ -124,7 +124,7 @@ export const TabletopSocialDrawer: React.FC<TabletopSocialDrawerProps> = ({
                 <button
                   type="button"
                   onClick={() => setTab('chat')}
-                  className="min-h-[40px] rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="min-h-[44px] rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                   style={{
                     backgroundColor: tab === 'chat' ? theme.accentPrimary : 'transparent',
                     color: tab === 'chat' ? theme.accentText : theme.textMuted,
@@ -179,7 +179,7 @@ export const TabletopSocialDrawer: React.FC<TabletopSocialDrawerProps> = ({
                           onSendChat(phrase);
                           setTab('chat');
                         }}
-                        className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/8 hover:bg-white/14 border border-white/10 text-xs font-medium transition-colors cursor-pointer"
+                        className="min-h-[44px] px-3 py-1.5 rounded-xl bg-white/8 hover:bg-white/14 border border-white/10 text-xs font-medium transition-colors cursor-pointer"
                       >
                         {phrase}
                       </button>
@@ -244,7 +244,7 @@ export const TabletopSocialDrawer: React.FC<TabletopSocialDrawerProps> = ({
                       key={phrase}
                       type="button"
                       onClick={() => onSendChat(phrase)}
-                      className="min-h-[34px] px-2.5 py-1 rounded-lg bg-white/8 hover:bg-white/16 border border-white/10 text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                      className="min-h-[40px] px-2.5 py-1 rounded-lg bg-white/8 hover:bg-white/16 border border-white/10 text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                     >
                       {phrase}
                     </button>

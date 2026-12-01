@@ -177,8 +177,8 @@ export const DailySpinWheelModal: React.FC<DailySpinWheelModalProps> = ({
             </div>
 
             {/* Wheel Stage */}
-            <div className="flex-1 overflow-y-auto px-5 py-5 flex flex-col items-center gap-4">
-              <div className="relative w-[276px] h-[276px] sm:w-[300px] sm:h-[300px] flex items-center justify-center select-none">
+            <div className="flex-1 overflow-y-auto px-5 py-4 sm:py-5 flex flex-col items-center gap-3.5 sm:gap-4">
+              <div className="relative w-[min(70vw,248px)] h-[min(70vw,248px)] sm:w-[300px] sm:h-[300px] flex items-center justify-center select-none">
                 {/* Brass Pointer Triangle at 12 o'clock */}
                 <div
                   aria-hidden="true"

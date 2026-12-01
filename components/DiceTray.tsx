@@ -201,7 +201,7 @@ export const DiceTray: React.FC<DiceTrayProps> = ({
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.16 }}
-          className="flex flex-wrap items-center gap-1.5"
+          className="flex flex-nowrap overflow-x-auto sm:flex-wrap sm:overflow-visible items-center gap-1.5 pb-0.5"
         >
           {showQuickMoves &&
             movePreviews.map((m) => {
@@ -215,7 +215,7 @@ export const DiceTray: React.FC<DiceTrayProps> = ({
                   onFocus={() => onHoverToken(m.tokenId)}
                   onBlur={() => onHoverToken(null)}
                   onClick={() => onSelectToken(m.tokenId)}
-                  className="flex-1 min-w-[112px] min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-[0.97] transition-all cursor-pointer"
+                  className="shrink-0 sm:shrink sm:flex-1 min-w-[120px] min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-[0.97] transition-all cursor-pointer"
                   style={{
                     backgroundColor: m.capturesColor
                       ? 'rgba(185, 28, 28, 0.35)'
@@ -263,7 +263,7 @@ export const DiceTray: React.FC<DiceTrayProps> = ({
             <button
               type="button"
               onClick={onUseReroll}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-extrabold flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-[0.97] transition-all cursor-pointer"
+              className="shrink-0 min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-extrabold flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-[0.97] transition-all cursor-pointer"
               style={{
                 backgroundColor: 'rgba(37, 99, 235, 0.28)',
                 borderColor: '#60A5FA',
@@ -284,7 +284,7 @@ export const DiceTray: React.FC<DiceTrayProps> = ({
         onClick={onRoll}
         whileTap={canRoll ? { scale: 0.985 } : undefined}
         aria-label={canRoll ? 'Roll dice' : `Dice showing ${settledFace}`}
-        className="w-full text-left flex items-center justify-between gap-3.5 rounded-2xl px-4 py-3 sm:py-3.5 border transition-all focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default cursor-pointer"
+        className="w-full text-left flex items-center justify-between gap-2.5 sm:gap-3.5 rounded-2xl px-3 py-2.5 sm:px-4 sm:py-3.5 border transition-all focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-default cursor-pointer"
         style={{
           background: canRoll
             ? `linear-gradient(135deg, ${theme.panelBg} 0%, ${house.dark}55 100%)`
@@ -339,7 +339,7 @@ export const DiceTray: React.FC<DiceTrayProps> = ({
 
         {/* 3D Physics Die Stage */}
         <div
-          className="relative w-[74px] h-[74px] flex items-center justify-center shrink-0 select-none"
+          className="relative w-[64px] h-[64px] sm:w-[74px] sm:h-[74px] flex items-center justify-center shrink-0 select-none"
           style={{
             perspective: '420px',
             opacity: canRoll || rolling || value !== null ? 1 : 0.72,
@@ -410,7 +410,7 @@ export const DiceTray: React.FC<DiceTrayProps> = ({
                 ? { duration: 0.42, repeat: Infinity, ease: 'easeInOut' }
                 : { type: 'spring', stiffness: 420, damping: 16, mass: 0.7 }
             }
-            className="relative w-14 h-14"
+            className="relative w-14 h-14 scale-[0.86] sm:scale-100"
             style={{ transformStyle: 'preserve-3d' }}
           >
             {/* 3D Rotating Skinned Cube */}

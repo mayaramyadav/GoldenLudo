@@ -101,6 +101,11 @@
           "maxLength": 32,
           "enum": ["royal-harpsichord", "classic-wood", "brass-bell"]
         },
+        "hapticIntensity": {
+          "type": "string",
+          "maxLength": 16,
+          "enum": ["none", "low", "medium", "high"]
+        },
         "achievements": {
           "type": "array"
         },

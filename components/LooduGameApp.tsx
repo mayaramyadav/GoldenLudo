@@ -78,6 +78,8 @@ import {
   testFirestoreConnection,
 } from '@/lib/firebase';
 import {
+  DEFAULT_HAPTIC_INTENSITY,
+  HapticIntensity,
   LeaderboardRow,
   MatchHistoryEntry,
   PlayerProfile,
@@ -88,7 +90,9 @@ import {
   loadOfflineMatchSnapshot,
   persistProfileUpdate,
   sanitizeDisplayName,
+  sanitizeHapticIntensity,
   saveOfflineMatchSnapshot,
+  scaleHapticPattern,
   syncProfileWithCloud,
 } from '@/lib/storage-sync';
 import {
@@ -144,12 +148,18 @@ const HAPTIC_PATTERNS = {
   royalStreak: [30, 30, 35, 30, 50, 40, 85] as number[],
 };
 
-function triggerHaptic(pattern: number | number[]): void {
+function triggerHaptic(
+  pattern: number | number[],
+  intensity: HapticIntensity = DEFAULT_HAPTIC_INTENSITY
+): void {
+  if (intensity === 'none') return;
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return;
   if (typeof navigator.vibrate !== 'function') return;
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const scaled = scaleHapticPattern(pattern, intensity);
+  if (scaled === null) return;
   try {
-    navigator.vibrate(pattern);
+    navigator.vibrate(scaled);
   } catch {
     // Ignore vibration errors in restricted browsers or frames
   }
@@ -242,6 +252,11 @@ export const LooduGameApp: React.FC = () => {
     emote: string;
     label: string;
   } | null>(null);
+  const [turnShift, setTurnShift] = useState<{
+    id: number;
+    endedColor: PlayerColor;
+    nextColor: PlayerColor;
+  } | null>(null);
   const [savedOfflineMatch, setSavedOfflineMatch] = useState<SavedOfflineMatch | null>(null);
 
   // Post-match reward state
@@ -272,11 +287,14 @@ export const LooduGameApp: React.FC = () => {
   const calloutTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const soundToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const streakToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const turnShiftTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const prevTurnColorRef = useRef<PlayerColor | null>(null);
   const roomUnsubRef = useRef<(() => void) | null>(null);
   const emoteSeqRef = useRef(0);
   const calloutSeqRef = useRef(0);
   const soundToastSeqRef = useRef(0);
   const streakToastSeqRef = useRef(0);
+  const turnShiftSeqRef = useRef(0);
   const profileRef = useRef(profile);
 
   const activeTheme = BOARD_THEMES[profile.equippedTheme] || BOARD_THEMES['royal-heritage'];
@@ -573,13 +591,13 @@ export const LooduGameApp: React.FC = () => {
       if (didIWin && nextWinStreak >= 3) {
         soundEngine.playRoyalStreakFanfare();
         if (!tierPromotion) {
-          triggerHaptic(HAPTIC_PATTERNS.royalStreak);
+          triggerHaptic(HAPTIC_PATTERNS.royalStreak, profileRef.current.hapticIntensity);
         }
       } else if (tierPromotion) {
         soundEngine.playTierPromotionFanfare();
       } else if (didIWin) {
         soundEngine.playVictoryFanfare();
-        triggerHaptic(HAPTIC_PATTERNS.victory);
+        triggerHaptic(HAPTIC_PATTERNS.victory, profileRef.current.hapticIntensity);
       } else {
         soundEngine.playHomeCrown();
       }
@@ -660,7 +678,7 @@ export const LooduGameApp: React.FC = () => {
             const act = room.gameState.lastAction;
             if (act?.type === 'capture') {
               soundEngine.playCapture();
-              triggerHaptic(HAPTIC_PATTERNS.capture);
+              triggerHaptic(HAPTIC_PATTERNS.capture, profileRef.current.hapticIntensity);
               showBoardCallout('CAPTURE! +1 ROLL', 'capture');
             } else if (act?.type === 'shield-block') {
               soundEngine.playShieldBlock();
@@ -680,11 +698,11 @@ export const LooduGameApp: React.FC = () => {
               showBoardCallout('ROYAL REROLL!', 'brass');
             } else if (act?.type === 'home') {
               soundEngine.playHomeCrown();
-              triggerHaptic(HAPTIC_PATTERNS.homeCrown);
+              triggerHaptic(HAPTIC_PATTERNS.homeCrown, profileRef.current.hapticIntensity);
               showBoardCallout('HOME CROWN! +1 ROLL', 'home');
             } else if (act?.type === 'roll' && act.diceValue === 6) {
               soundEngine.playSixBonus();
-              triggerHaptic(HAPTIC_PATTERNS.sixBonus);
+              triggerHaptic(HAPTIC_PATTERNS.sixBonus, profileRef.current.hapticIntensity);
               showBoardCallout('LUCKY 6! BONUS ROLL', 'brass');
             } else if (act?.type === 'timeout') {
               soundEngine.playTimerTick(true);
@@ -1018,6 +1036,57 @@ export const LooduGameApp: React.FC = () => {
     [seats, currentTurnColor]
   );
 
+  const hasMatchWinner = Boolean(gameState && gameState.winnerOrder.length > 0);
+
+  // Subtle 'Turn Ended' handoff animation whenever the active turn shifts between players
+  useEffect(() => {
+    let active = true;
+    if (screen !== 'PLAYING' || !currentTurnColor || hasMatchWinner) {
+      prevTurnColorRef.current = null;
+      if (turnShiftTimerRef.current) {
+        clearTimeout(turnShiftTimerRef.current);
+        turnShiftTimerRef.current = null;
+      }
+      Promise.resolve().then(() => {
+        if (active) setTurnShift(null);
+      });
+      return () => {
+        active = false;
+      };
+    }
+
+    const previousColor = prevTurnColorRef.current;
+    prevTurnColorRef.current = currentTurnColor;
+
+    if (previousColor && previousColor !== currentTurnColor) {
+      if (turnShiftTimerRef.current) {
+        clearTimeout(turnShiftTimerRef.current);
+      }
+      turnShiftSeqRef.current += 1;
+      const shiftId = turnShiftSeqRef.current;
+      Promise.resolve().then(() => {
+        if (!active) return;
+        setTurnShift({
+          id: shiftId,
+          endedColor: previousColor,
+          nextColor: currentTurnColor,
+        });
+      });
+      turnShiftTimerRef.current = setTimeout(() => {
+        setTurnShift((prev) => (prev?.id === shiftId ? null : prev));
+        turnShiftTimerRef.current = null;
+      }, 1150);
+    }
+
+    return () => {
+      active = false;
+      if (turnShiftTimerRef.current) {
+        clearTimeout(turnShiftTimerRef.current);
+        turnShiftTimerRef.current = null;
+      }
+    };
+  }, [screen, currentTurnColor, hasMatchWinner]);
+
   const isMyTurn = useMemo(() => {
     if (!gameState || !currentSeat || gameState.winnerOrder.length > 0) return false;
     if (currentSeat.isBot) return false;
@@ -1091,7 +1160,7 @@ export const LooduGameApp: React.FC = () => {
           hopTick: i,
         });
         soundEngine.playTokenHop(i);
-        triggerHaptic(HAPTIC_PATTERNS.tokenHop);
+        triggerHaptic(HAPTIC_PATTERNS.tokenHop, profileRef.current.hapticIntensity);
         await new Promise((r) => setTimeout(r, 90));
       }
 
@@ -1099,7 +1168,7 @@ export const LooduGameApp: React.FC = () => {
 
       if (resolution.captured) {
         soundEngine.playCapture();
-        triggerHaptic(HAPTIC_PATTERNS.capture);
+        triggerHaptic(HAPTIC_PATTERNS.capture, profileRef.current.hapticIntensity);
         showBoardCallout('CAPTURE! +1 ROLL', 'capture');
         const [r, c] = getTokenGridCoord(controlColor, tokenId, resolution.toProgress);
         setCaptureBurst({ row: r, col: c, color: resolution.captured.color, id: Date.now() });
@@ -1109,11 +1178,11 @@ export const LooduGameApp: React.FC = () => {
         showBoardCallout('SHIELD SHATTERED!', 'brass');
       } else if (resolution.reachedHome) {
         soundEngine.playHomeCrown();
-        triggerHaptic(HAPTIC_PATTERNS.homeCrown);
+        triggerHaptic(HAPTIC_PATTERNS.homeCrown, profileRef.current.hapticIntensity);
         showBoardCallout('HOME CROWN! +1 ROLL', 'home');
       } else if (resolution.pickedPowerUp) {
         soundEngine.playPowerUp(resolution.pickedPowerUp);
-        triggerHaptic(HAPTIC_PATTERNS.safeStar);
+        triggerHaptic(HAPTIC_PATTERNS.safeStar, profileRef.current.hapticIntensity);
         showBoardCallout(
           resolution.pickedPowerUp === 'shield'
             ? 'SHIELD ACTIVE!'
@@ -1124,7 +1193,7 @@ export const LooduGameApp: React.FC = () => {
         );
       } else if (resolution.landedOnSafe) {
         soundEngine.playSafeStar();
-        triggerHaptic(HAPTIC_PATTERNS.safeStar);
+        triggerHaptic(HAPTIC_PATTERNS.safeStar, profileRef.current.hapticIntensity);
       }
 
       setGameState(resolution.nextState);
@@ -1162,7 +1231,7 @@ export const LooduGameApp: React.FC = () => {
       setHoveredTokenId(null);
       setRolling(true);
       soundEngine.playDiceRoll();
-      triggerHaptic(HAPTIC_PATTERNS.diceRoll);
+      triggerHaptic(HAPTIC_PATTERNS.diceRoll, profileRef.current.hapticIntensity);
 
       await new Promise((r) => setTimeout(r, 380));
       const rolledVal = rollFairDice();
@@ -1170,7 +1239,7 @@ export const LooduGameApp: React.FC = () => {
 
       if (rolledVal === 6) {
         soundEngine.playSixBonus();
-        triggerHaptic(HAPTIC_PATTERNS.sixBonus);
+        triggerHaptic(HAPTIC_PATTERNS.sixBonus, profileRef.current.hapticIntensity);
       }
 
       const rollRes = applyDiceRoll(stateSnapshot, rolledVal, actorName);
@@ -1406,7 +1475,7 @@ export const LooduGameApp: React.FC = () => {
         lastTickedSec = secLeft;
         soundEngine.playTimerTick(secLeft <= 3);
         if (secLeft === 3) {
-          triggerHaptic(14);
+          triggerHaptic(14, profileRef.current.hapticIntensity);
         }
       }
 
@@ -1783,6 +1852,23 @@ export const LooduGameApp: React.FC = () => {
     });
   };
 
+  const handleChangeHapticIntensity = async (intensity: HapticIntensity) => {
+    const safeIntensity = sanitizeHapticIntensity(intensity);
+    soundEngine.playTap();
+    const nextProfile: PlayerProfile = {
+      ...profileRef.current,
+      hapticIntensity: safeIntensity,
+    };
+    profileRef.current = nextProfile;
+    setProfile(nextProfile);
+    if (safeIntensity !== 'none') {
+      triggerHaptic(HAPTIC_PATTERNS.safeStar, safeIntensity);
+    }
+    await persistProfileUpdate(authUser?.uid || null, nextProfile, {
+      hapticIntensity: safeIntensity,
+    });
+  };
+
   // --- Social Lounge: Animated Stickers & Live Chat ---
   const handleSendSticker = async (emote: string, label: string) => {
     soundEngine.playEmotePop();
@@ -2030,7 +2116,7 @@ export const LooduGameApp: React.FC = () => {
             initial="enter"
             animate="center"
             exit="exit"
-            className="relative h-dvh lg:h-auto lg:min-h-dvh w-full flex flex-col justify-between overflow-hidden"
+            className="relative min-h-dvh lg:h-auto lg:min-h-dvh w-full flex flex-col justify-between overflow-x-hidden overflow-y-auto lg:overflow-hidden"
             style={{ background: activeTheme.arenaGradient, color: activeTheme.textPrimary }}
           >
             {/* Subtle Carved Walnut Tabletop Texture Overlay */}
@@ -2048,8 +2134,8 @@ export const LooduGameApp: React.FC = () => {
             )}
 
             {/* Compact Top Tabletop HUD Strip */}
-            <header className="relative z-20 w-full max-w-7xl mx-auto px-3 sm:px-6 pt-safe pb-1 flex items-center justify-between gap-2 shrink-0">
-              <div className="flex items-center gap-2.5 min-w-0">
+            <header className="relative z-20 w-full max-w-7xl mx-auto px-2.5 sm:px-6 pt-safe pb-1 flex items-center justify-between gap-1.5 sm:gap-2 shrink-0">
+              <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                 <RoyalCrestLogo compact accentColor={activeTheme.accentPrimary} />
                 <span className="hidden sm:inline text-xs opacity-40" aria-hidden="true">
                   ·
@@ -2071,7 +2157,7 @@ export const LooduGameApp: React.FC = () => {
                 {/* Synchronized 5-Minute Blitz Countdown Pill */}
                 {gameState.mode === 'blitz' && blitzRemainingMs !== null && (
                   <div
-                    className="min-h-[40px] px-3 rounded-xl border font-mono text-xs font-extrabold tabular-nums flex items-center gap-1.5"
+                    className="min-h-[40px] px-2.5 sm:px-3 rounded-xl border font-mono text-xs font-extrabold tabular-nums flex items-center gap-1.5"
                     style={{
                       backgroundColor:
                         blitzRemainingMs <= 30_000
@@ -2097,7 +2183,7 @@ export const LooduGameApp: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleCopyActiveRoom}
-                      className="min-h-[44px] px-3 rounded-xl bg-white/8 hover:bg-white/14 border border-white/10 font-mono text-xs font-bold tracking-widest flex items-center gap-1.5 cursor-pointer"
+                      className="hidden sm:flex min-h-[44px] px-3 rounded-xl bg-white/8 hover:bg-white/14 border border-white/10 font-mono text-xs font-bold tracking-widest items-center gap-1.5 cursor-pointer"
                     >
                       <span>{activeRoom.code}</span>
                       {copiedRoomCode ? (
@@ -2117,7 +2203,7 @@ export const LooduGameApp: React.FC = () => {
                   }}
                   aria-label="How to play"
                   title="How to play"
-                  className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl bg-white/8 hover:bg-white/14 border border-white/10 transition-colors cursor-pointer"
+                  className="hidden sm:flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-white/8 hover:bg-white/14 border border-white/10 transition-colors cursor-pointer"
                 >
                   <HelpCircle className="w-4 h-4 opacity-85" />
                 </button>
@@ -2203,14 +2289,19 @@ export const LooduGameApp: React.FC = () => {
               <div className="lg:col-span-7 xl:col-span-8 flex-1 min-h-0 flex flex-col items-center justify-center gap-1.5 sm:gap-2">
                 {/* Compact Mobile-Only Player Turn & Progress Strip */}
                 <div
-                  className="lg:hidden w-full max-w-[min(95vw,560px)] grid gap-1.5 shrink-0"
-                  style={{
-                    gridTemplateColumns: `repeat(${Math.max(seats.length, 2)}, minmax(0, 1fr))`,
-                  }}
+                  className={`lg:hidden w-full max-w-[min(95vw,560px)] grid gap-1.5 shrink-0 ${
+                    seats.length >= 4
+                      ? 'grid-cols-2 sm:grid-cols-4'
+                      : seats.length === 3
+                        ? 'grid-cols-2 sm:grid-cols-3'
+                        : 'grid-cols-2'
+                  }`}
                 >
                   {seats.map((seat) => {
                     const house = activeTheme.houses[seat.color];
                     const isTurn = seat.color === currentTurnColor;
+                    const isTurnEnded = turnShift?.endedColor === seat.color;
+                    const isTurnArriving = isTurn && turnShift?.nextColor === seat.color;
                     const homeCount = (gameState.tokens[seat.color] || []).filter(
                       (p) => p === 56
                     ).length;
@@ -2218,22 +2309,60 @@ export const LooduGameApp: React.FC = () => {
                     const blitzPts = gameState.blitzScores?.[seat.color] ?? 0;
 
                     return (
-                      <div
+                      <motion.div
                         key={seat.color}
-                        className="flex items-center justify-between gap-1 px-2 py-1 rounded-xl border transition-all"
+                        animate={
+                          prefersReducedMotion
+                            ? { opacity: isTurnEnded ? 0.8 : 1, scale: 1 }
+                            : isTurnEnded
+                              ? { scale: [1, 0.965, 1], opacity: [1, 0.76, 1] }
+                              : isTurnArriving
+                                ? { scale: [0.98, 1.02, 1], opacity: 1 }
+                                : { scale: 1, opacity: 1 }
+                        }
+                        transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
+                        className="relative overflow-hidden flex items-center justify-between gap-1 px-2 py-1 rounded-xl border transition-colors"
                         style={{
                           backgroundColor: isTurn
                             ? `${house.base}2E`
                             : `${activeTheme.panelBg}CC`,
                           borderColor: isTurn
-                            ? activeTheme.accentPrimary
+                            ? 'transparent'
                             : 'rgba(255,255,255,0.08)',
-                          boxShadow: isTurn
-                            ? `0 0 0 1px ${activeTheme.accentPrimary}55`
-                            : 'none',
                         }}
                       >
-                        <div className="flex items-center gap-1.5 min-w-0">
+                        {isTurn && (
+                          <motion.span
+                            layoutId="mobile-active-turn-ring"
+                            aria-hidden="true"
+                            transition={
+                              prefersReducedMotion
+                                ? { duration: 0.12 }
+                                : { type: 'spring', stiffness: 420, damping: 32 }
+                            }
+                            className="pointer-events-none absolute inset-0 rounded-xl border"
+                            style={{
+                              borderColor: activeTheme.accentPrimary,
+                              boxShadow: `inset 0 0 0 1px ${activeTheme.accentPrimary}55`,
+                            }}
+                          />
+                        )}
+
+                        {isTurnArriving && !prefersReducedMotion && (
+                          <motion.span
+                            key={`mobile-arrive-${turnShift?.id}`}
+                            aria-hidden="true"
+                            initial={{ x: '-110%', opacity: 0.5 }}
+                            animate={{ x: '130%', opacity: 0 }}
+                            transition={{ duration: 0.6, ease: 'easeOut' }}
+                            className="pointer-events-none absolute inset-y-0 w-1/2 -skew-x-12"
+                            style={{
+                              background: `linear-gradient(90deg, transparent, ${activeTheme.accentPrimary}45, transparent)`,
+                            }}
+                          />
+                        )}
+
+                        <div className="relative z-10 flex items-center gap-1.5 min-w-0">
                           <PlayerAvatar
                             name={seat.name}
                             avatarId={seat.avatarId}
@@ -2254,7 +2383,7 @@ export const LooduGameApp: React.FC = () => {
                             {seat.name.split(' ')[0]}
                           </span>
                         </div>
-                        <div className="flex items-center gap-1 shrink-0">
+                        <div className="relative z-10 flex items-center gap-1 shrink-0">
                           {isTurn && onlineTurnRemainingSec !== null && (
                             <span
                               className="font-mono text-[10px] font-extrabold tabular-nums px-1.5 py-0.5 rounded-md"
@@ -2285,7 +2414,34 @@ export const LooduGameApp: React.FC = () => {
                               : `${homeCount}/${totalTokens}`}
                           </span>
                         </div>
-                      </div>
+
+                        <AnimatePresence>
+                          {isTurnEnded && (
+                            <motion.span
+                              key={`mobile-ended-${turnShift?.id}`}
+                              initial={
+                                prefersReducedMotion
+                                  ? { opacity: 0 }
+                                  : { opacity: 0, y: 4 }
+                              }
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={
+                                prefersReducedMotion
+                                  ? { opacity: 0 }
+                                  : { opacity: 0, y: -4 }
+                              }
+                              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                              className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-xl text-[10px] font-semibold tracking-wide uppercase backdrop-blur-[2px]"
+                              style={{
+                                backgroundColor: `${activeTheme.panelBg}E6`,
+                                color: activeTheme.textMuted,
+                              }}
+                            >
+                              Turn Ended
+                            </motion.span>
+                          )}
+                        </AnimatePresence>
+                      </motion.div>
                     );
                   })}
                 </div>
@@ -2311,32 +2467,51 @@ export const LooduGameApp: React.FC = () => {
 
               {/* Right / Bottom Thumb-Zone Command Deck */}
               <aside className="lg:col-span-5 xl:col-span-4 w-full max-w-[min(95vw,560px)] lg:max-w-none mx-auto flex flex-col gap-1.5 sm:gap-2.5 lg:gap-3 shrink-0">
-                <DiceTray
-                  value={gameState.diceValue}
-                  rolling={rolling}
-                  canRoll={
-                    isMyTurn &&
-                    !gameState.diceRolled &&
-                    !rolling &&
-                    gameState.winnerOrder.length === 0
-                  }
-                  activeColor={currentTurnColor}
-                  activePlayerName={currentSeat.name}
-                  activeAvatarId={currentSeat.avatarId}
-                  activeAvatarUrl={currentSeat.avatarUrl}
-                  isMyTurn={isMyTurn}
-                  isPassAndPlay={isPassAndPlay}
-                  waitingForTokenChoice={gameState.diceRolled && legalTokenIds.length > 0}
-                  movePreviews={movePreviews}
-                  theme={activeTheme}
-                  diceSkin={activeDiceSkin}
-                  rerollCharges={activeRerollCharges}
-                  canUseReroll={canUseReroll}
-                  onUseReroll={handleUseReroll}
-                  onRoll={handleHumanRoll}
-                  onHoverToken={setHoveredTokenId}
-                  onSelectToken={handleHumanSelectToken}
-                />
+                <div className="relative">
+                  <DiceTray
+                    value={gameState.diceValue}
+                    rolling={rolling}
+                    canRoll={
+                      isMyTurn &&
+                      !gameState.diceRolled &&
+                      !rolling &&
+                      gameState.winnerOrder.length === 0
+                    }
+                    activeColor={currentTurnColor}
+                    activePlayerName={currentSeat.name}
+                    activeAvatarId={currentSeat.avatarId}
+                    activeAvatarUrl={currentSeat.avatarUrl}
+                    isMyTurn={isMyTurn}
+                    isPassAndPlay={isPassAndPlay}
+                    waitingForTokenChoice={gameState.diceRolled && legalTokenIds.length > 0}
+                    movePreviews={movePreviews}
+                    theme={activeTheme}
+                    diceSkin={activeDiceSkin}
+                    rerollCharges={activeRerollCharges}
+                    canUseReroll={canUseReroll}
+                    onUseReroll={handleUseReroll}
+                    onRoll={handleHumanRoll}
+                    onHoverToken={setHoveredTokenId}
+                    onSelectToken={handleHumanSelectToken}
+                  />
+                  <AnimatePresence>
+                    {turnShift && !prefersReducedMotion && (
+                      <motion.span
+                        key={`tray-handoff-${turnShift.id}`}
+                        aria-hidden="true"
+                        initial={{ opacity: 0.65, scale: 0.99 }}
+                        animate={{ opacity: 0, scale: 1.015 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                        className="pointer-events-none absolute inset-0 rounded-2xl border"
+                        style={{
+                          borderColor: activeTheme.accentPrimary,
+                          boxShadow: `0 0 18px ${activeTheme.accentPrimary}44`,
+                        }}
+                      />
+                    )}
+                  </AnimatePresence>
+                </div>
 
                 {/* Compact Live Action Feed Line */}
                 <div
@@ -2383,6 +2558,8 @@ export const LooduGameApp: React.FC = () => {
                     {seats.map((seat) => {
                       const house = activeTheme.houses[seat.color];
                       const isTurn = seat.color === currentTurnColor;
+                      const isTurnEnded = turnShift?.endedColor === seat.color;
+                      const isTurnArriving = isTurn && turnShift?.nextColor === seat.color;
                       const homeCount = (gameState.tokens[seat.color] || []).filter(
                         (p) => p === 56
                       ).length;
@@ -2390,9 +2567,19 @@ export const LooduGameApp: React.FC = () => {
                       const blitzPts = gameState.blitzScores?.[seat.color] ?? 0;
 
                       return (
-                        <div
+                        <motion.div
                           key={seat.color}
-                          className="flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border transition-colors"
+                          animate={
+                            prefersReducedMotion
+                              ? { opacity: isTurnEnded ? 0.82 : 1, x: 0 }
+                              : isTurnEnded
+                                ? { scale: [1, 0.985, 1], opacity: [1, 0.78, 1] }
+                                : isTurnArriving
+                                  ? { scale: [0.99, 1.012, 1], opacity: 1 }
+                                  : { scale: 1, opacity: 1 }
+                          }
+                          transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+                          className="relative overflow-hidden flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border transition-colors"
                           style={{
                             backgroundColor: isTurn
                               ? 'rgba(200,155,60,0.14)'
@@ -2402,7 +2589,35 @@ export const LooduGameApp: React.FC = () => {
                               : 'rgba(255,255,255,0.06)',
                           }}
                         >
-                          <div className="flex items-center gap-2.5 min-w-0">
+                          {isTurn && (
+                            <motion.span
+                              layoutId="desktop-active-turn-bar"
+                              aria-hidden="true"
+                              transition={
+                                prefersReducedMotion
+                                  ? { duration: 0.12 }
+                                  : { type: 'spring', stiffness: 420, damping: 32 }
+                              }
+                              className="pointer-events-none absolute left-0 inset-y-1.5 w-[3px] rounded-r-full"
+                              style={{ backgroundColor: activeTheme.accentPrimary }}
+                            />
+                          )}
+
+                          {isTurnArriving && !prefersReducedMotion && (
+                            <motion.span
+                              key={`desktop-arrive-${turnShift?.id}`}
+                              aria-hidden="true"
+                              initial={{ x: '-110%', opacity: 0.45 }}
+                              animate={{ x: '130%', opacity: 0 }}
+                              transition={{ duration: 0.65, ease: 'easeOut' }}
+                              className="pointer-events-none absolute inset-y-0 w-1/2 -skew-x-12"
+                              style={{
+                                background: `linear-gradient(90deg, transparent, ${activeTheme.accentPrimary}38, transparent)`,
+                              }}
+                            />
+                          )}
+
+                          <div className="relative z-10 flex items-center gap-2.5 min-w-0">
                             <PlayerAvatar
                               name={seat.name}
                               avatarId={seat.avatarId}
@@ -2432,7 +2647,34 @@ export const LooduGameApp: React.FC = () => {
                               </div>
                             </div>
                           </div>
-                          <div className="flex items-center gap-2.5 shrink-0">
+                          <div className="relative z-10 flex items-center gap-2.5 shrink-0">
+                            <AnimatePresence>
+                              {isTurnEnded && (
+                                <motion.span
+                                  key={`desktop-ended-${turnShift?.id}`}
+                                  initial={
+                                    prefersReducedMotion
+                                      ? { opacity: 0 }
+                                      : { opacity: 0, x: 6 }
+                                  }
+                                  animate={{ opacity: 1, x: 0 }}
+                                  exit={
+                                    prefersReducedMotion
+                                      ? { opacity: 0 }
+                                      : { opacity: 0, x: -6 }
+                                  }
+                                  transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                                  className="px-2 py-0.5 rounded-md border text-[10px] font-semibold tracking-wide uppercase whitespace-nowrap"
+                                  style={{
+                                    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                                    borderColor: 'rgba(255, 255, 255, 0.14)',
+                                    color: activeTheme.textMuted,
+                                  }}
+                                >
+                                  Turn Ended
+                                </motion.span>
+                              )}
+                            </AnimatePresence>
                             {isTurn && onlineTurnRemainingSec !== null && (
                               <span
                                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-mono text-xs font-extrabold tabular-nums border"
@@ -2470,7 +2712,7 @@ export const LooduGameApp: React.FC = () => {
                               </div>
                             </div>
                           </div>
-                        </div>
+                        </motion.div>
                       );
                     })}
                   </div>
@@ -2539,6 +2781,36 @@ export const LooduGameApp: React.FC = () => {
                 <Play className="w-4 h-4 fill-current" />
                 <span>Resume Match</span>
               </button>
+              {isOnlineMatch && activeRoom && (
+                <button
+                  type="button"
+                  onClick={handleCopyActiveRoom}
+                  className="w-full min-h-[48px] rounded-xl bg-white/8 hover:bg-white/14 text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  {copiedRoomCode ? (
+                    <Check className="w-4 h-4 text-emerald-400" />
+                  ) : (
+                    <Copy className="w-4 h-4" style={{ color: activeTheme.accentPrimary }} />
+                  )}
+                  <span>
+                    {copiedRoomCode
+                      ? `Copied Room ${activeRoom.code}`
+                      : `Copy Room Code (${activeRoom.code})`}
+                  </span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.playTap();
+                  setPaused(false);
+                  setShowRules(true);
+                }}
+                className="w-full min-h-[48px] rounded-xl bg-white/8 hover:bg-white/14 text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <HelpCircle className="w-4 h-4" style={{ color: activeTheme.accentPrimary }} />
+                <span>How to Play</span>
+              </button>
               {!isOnlineMatch && (
                 <button
                   type="button"
@@ -2579,6 +2851,7 @@ export const LooduGameApp: React.FC = () => {
           newTrophies={victorySummary.newTrophies}
           winStreak={victorySummary.winStreak}
           newlyUnlockedAchievements={victorySummary.newlyUnlockedAchievements}
+          hapticIntensity={profile.hapticIntensity}
           theme={activeTheme}
           onPlayAgain={handlePlayAgain}
           onReturnTitle={handleReturnTitle}
@@ -2651,6 +2924,7 @@ export const LooduGameApp: React.FC = () => {
         onSignIn={handleSignIn}
         onSignOut={handleSignOut}
         onSelectAvatar={handleSelectAvatar}
+        onChangeHapticIntensity={handleChangeHapticIntensity}
         onOpenThemes={() => {
           soundEngine.playTap();
           setShowThemes(true);

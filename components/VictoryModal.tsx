@@ -7,11 +7,16 @@ import {
   Award,
   Coins,
   Crown,
+  Dices,
   Flame,
   Home,
+  Palette,
   RotateCcw,
   Sparkles,
+  Swords,
+  Timer,
   Trophy,
+  Users,
 } from 'lucide-react';
 import { BoardTheme } from '@/lib/themes';
 import {
@@ -21,8 +26,13 @@ import {
   computeStandings,
   getTeamForColor,
 } from '@/lib/ludo-engine';
-import { ACHIEVEMENTS, AchievementId } from '@/lib/cosmetics';
+import { ACHIEVEMENTS, AchievementDef, AchievementId } from '@/lib/cosmetics';
 import { detectTrophyTierPromotion, getTierProgress } from '@/lib/trophy-tiers';
+import {
+  DEFAULT_HAPTIC_INTENSITY,
+  HapticIntensity,
+  scaleHapticPattern,
+} from '@/lib/storage-sync';
 import { RoyalStreakCelebration } from './RoyalStreakCelebration';
 import { TrophyTierCelebration } from './TrophyTierCelebration';
 import { PlayerAvatar } from './PlayerAvatar';
@@ -39,6 +49,7 @@ interface VictoryModalProps {
   newTrophies?: number;
   winStreak?: number;
   newlyUnlockedAchievements?: AchievementId[];
+  hapticIntensity?: HapticIntensity;
   theme: BoardTheme;
   onPlayAgain: () => void;
   onReturnTitle: () => void;
@@ -53,16 +64,330 @@ const CONFETTI_PIECES = Array.from({ length: 18 }, (_, i) => ({
 
 const TIER_PROMOTION_HAPTIC_CRESCENDO: number[] = [22, 42, 34, 48, 52, 55, 115];
 
-function triggerTierHaptic(pattern: number | number[]): void {
+function triggerTierHaptic(
+  pattern: number | number[],
+  intensity: HapticIntensity = DEFAULT_HAPTIC_INTENSITY
+): void {
+  if (intensity === 'none') return;
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return;
   if (typeof navigator.vibrate !== 'function') return;
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const scaled = scaleHapticPattern(pattern, intensity);
+  if (scaled === null) return;
   try {
-    navigator.vibrate(pattern);
+    navigator.vibrate(scaled);
   } catch {
     // Ignore vibration errors in restricted frames/browsers
   }
 }
+
+const ACHIEVEMENT_UNLOCK_HAPTIC: number[] = [16, 44, 28];
+
+const FLARE_SPARK_VECTORS: ReadonlyArray<{ x: number; y: number; delayOffset: number }> = [
+  { x: -18, y: -16, delayOffset: 0 },
+  { x: 18, y: -15, delayOffset: 0.03 },
+  { x: -16, y: 17, delayOffset: 0.05 },
+  { x: 17, y: 16, delayOffset: 0.02 },
+];
+
+function renderAchievementIcon(icon: AchievementDef['icon']) {
+  const cls = 'w-5 h-5';
+  switch (icon) {
+    case 'crown':
+      return <Crown className={cls} aria-hidden="true" />;
+    case 'flame':
+      return <Flame className={cls} aria-hidden="true" />;
+    case 'swords':
+      return <Swords className={cls} aria-hidden="true" />;
+    case 'dices':
+      return <Dices className={cls} aria-hidden="true" />;
+    case 'timer':
+      return <Timer className={cls} aria-hidden="true" />;
+    case 'sparkles':
+      return <Sparkles className={cls} aria-hidden="true" />;
+    case 'users':
+      return <Users className={cls} aria-hidden="true" />;
+    case 'palette':
+      return <Palette className={cls} aria-hidden="true" />;
+    default:
+      return <Award className={cls} aria-hidden="true" />;
+  }
+}
+
+interface AchievementUnlockCardProps {
+  achievement: AchievementDef;
+  index: number;
+  theme: BoardTheme;
+  reducedMotion: boolean;
+}
+
+const AchievementUnlockCard: React.FC<AchievementUnlockCardProps> = ({
+  achievement,
+  index,
+  theme,
+  reducedMotion,
+}) => {
+  // Multi-stage choreography delays per badge
+  const stage1CardDelay = reducedMotion ? 0 : 0.28 + index * 0.22;
+  const stage2FlareDelay = reducedMotion ? 0 : stage1CardDelay + 0.14;
+  const stage3DetailsDelay = reducedMotion ? 0 : stage1CardDelay + 0.24;
+  const stage4RewardDelay = reducedMotion ? 0 : stage1CardDelay + 0.34;
+
+  return (
+    <motion.div
+      initial={
+        reducedMotion
+          ? { opacity: 0 }
+          : { opacity: 0, y: 16, scale: 0.92 }
+      }
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{
+        delay: stage1CardDelay,
+        duration: reducedMotion ? 0.14 : 0.36,
+        ease: [0.16, 1, 0.3, 1],
+      }}
+      className="relative overflow-hidden rounded-2xl border px-3.5 py-2.5 flex items-center justify-between gap-3"
+      style={{
+        background:
+          'linear-gradient(135deg, rgba(200,155,60,0.24) 0%, rgba(253,230,138,0.12) 52%, rgba(200,155,60,0.18) 100%)',
+        borderColor: '#F5D782AA',
+        boxShadow:
+          'inset 0 1px 0 rgba(255,250,232,0.42), 0 8px 22px rgba(200,155,60,0.18)',
+      }}
+    >
+      {/* Stage 4: Celebratory Metallic Specular Sweep across the banner */}
+      {!reducedMotion && (
+        <motion.div
+          aria-hidden="true"
+          initial={{ x: '-140%', opacity: 0 }}
+          animate={{ x: '260%', opacity: [0, 0.9, 0] }}
+          transition={{
+            delay: stage2FlareDelay + 0.16,
+            duration: 1.05,
+            ease: 'easeInOut',
+          }}
+          className="pointer-events-none absolute inset-y-0 w-24 -skew-x-12"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent 0%, rgba(255,249,224,0.46) 50%, transparent 100%)',
+          }}
+        />
+      )}
+
+      <div className="relative flex items-center gap-3 min-w-0">
+        {/* Stage 2: Sculpted Badge Medallion + Golden Flare Overlay */}
+        <div className="relative w-11 h-11 flex items-center justify-center shrink-0">
+          {/* Expanding Gilded Shockwave Ring */}
+          {!reducedMotion && (
+            <motion.span
+              aria-hidden="true"
+              initial={{ scale: 0.65, opacity: 0 }}
+              animate={{ scale: [0.7, 1.65], opacity: [0.95, 0] }}
+              transition={{
+                delay: stage2FlareDelay,
+                duration: 0.68,
+                ease: [0.16, 1, 0.3, 1],
+              }}
+              className="pointer-events-none absolute inset-0 rounded-xl border-2"
+              style={{ borderColor: '#FDE68A' }}
+            />
+          )}
+
+          {/* Radiant Solar Core Bloom behind/over the badge icon */}
+          {!reducedMotion && (
+            <motion.span
+              aria-hidden="true"
+              initial={{ scale: 0.35, opacity: 0 }}
+              animate={{
+                scale: [0.35, 1.85, 1.2],
+                opacity: [0, 0.95, 0],
+              }}
+              transition={{
+                delay: stage2FlareDelay,
+                duration: 0.72,
+                times: [0, 0.36, 1],
+                ease: 'easeOut',
+              }}
+              className="pointer-events-none absolute inset-0 rounded-full"
+              style={{
+                background:
+                  'radial-gradient(circle, rgba(255,253,235,0.95) 0%, rgba(253,224,71,0.72) 40%, rgba(200,155,60,0.18) 72%, transparent 100%)',
+              }}
+            />
+          )}
+
+          {/* Medallion Housing with Spring Pop */}
+          <motion.div
+            initial={
+              reducedMotion
+                ? { opacity: 0 }
+                : { scale: 0.42, rotate: -18, opacity: 0 }
+            }
+            animate={
+              reducedMotion
+                ? { opacity: 1 }
+                : { scale: [0.42, 1.16, 1], rotate: [-18, 6, 0], opacity: 1 }
+            }
+            transition={{
+              delay: stage2FlareDelay - (reducedMotion ? 0 : 0.04),
+              duration: reducedMotion ? 0.14 : 0.52,
+              times: reducedMotion ? undefined : [0, 0.55, 1],
+              ease: [0.16, 1, 0.3, 1],
+            }}
+            className="relative w-10 h-10 rounded-xl border-2 flex items-center justify-center overflow-hidden shadow-lg"
+            style={{
+              background:
+                'linear-gradient(145deg, rgba(254,240,138,0.42) 0%, rgba(200,155,60,0.48) 100%)',
+              borderColor: '#FDE68A',
+              color: '#FFFDF5',
+              boxShadow: '0 0 18px rgba(245, 215, 130, 0.45)',
+            }}
+          >
+            {renderAchievementIcon(achievement.icon)}
+
+            {/* Ambient Periodic Metallic Glint inside the medallion */}
+            {!reducedMotion && (
+              <motion.span
+                aria-hidden="true"
+                initial={{ x: '-150%' }}
+                animate={{ x: '220%' }}
+                transition={{
+                  delay: stage2FlareDelay + 1.1,
+                  duration: 0.9,
+                  repeat: Infinity,
+                  repeatDelay: 3.0,
+                  ease: 'easeInOut',
+                }}
+                className="pointer-events-none absolute inset-y-0 w-6 -skew-x-12"
+                style={{
+                  background:
+                    'linear-gradient(90deg, transparent 0%, rgba(255,253,240,0.72) 50%, transparent 100%)',
+                }}
+              />
+            )}
+          </motion.div>
+
+          {/* Crossed Golden Sunburst Flare Rays directly over the Badge Icon */}
+          {!reducedMotion && (
+            <>
+              <motion.span
+                aria-hidden="true"
+                initial={{ scaleX: 0, opacity: 0, rotate: -12 }}
+                animate={{
+                  scaleX: [0, 1.45, 0],
+                  opacity: [0, 1, 0],
+                  rotate: [-12, 16, 26],
+                }}
+                transition={{
+                  delay: stage2FlareDelay + 0.04,
+                  duration: 0.62,
+                  times: [0, 0.4, 1],
+                  ease: 'easeOut',
+                }}
+                className="pointer-events-none absolute w-14 h-[2.5px] rounded-full"
+                style={{
+                  background:
+                    'linear-gradient(90deg, transparent 0%, #FDE68A 25%, #FFFDF5 50%, #FDE68A 75%, transparent 100%)',
+                  boxShadow: '0 0 10px rgba(253, 224, 71, 0.9)',
+                }}
+              />
+              <motion.span
+                aria-hidden="true"
+                initial={{ scaleY: 0, opacity: 0, rotate: -12 }}
+                animate={{
+                  scaleY: [0, 1.45, 0],
+                  opacity: [0, 1, 0],
+                  rotate: [-12, 16, 26],
+                }}
+                transition={{
+                  delay: stage2FlareDelay + 0.04,
+                  duration: 0.62,
+                  times: [0, 0.4, 1],
+                  ease: 'easeOut',
+                }}
+                className="pointer-events-none absolute h-14 w-[2.5px] rounded-full"
+                style={{
+                  background:
+                    'linear-gradient(180deg, transparent 0%, #FDE68A 25%, #FFFDF5 50%, #FDE68A 75%, transparent 100%)',
+                  boxShadow: '0 0 10px rgba(253, 224, 71, 0.9)',
+                }}
+              />
+
+              {/* Four Gilded Corner Sparks bursting from the flare */}
+              {FLARE_SPARK_VECTORS.map((spark, sIdx) => (
+                <motion.span
+                  key={sIdx}
+                  aria-hidden="true"
+                  initial={{ x: 0, y: 0, scale: 0, opacity: 0, rotate: 45 }}
+                  animate={{
+                    x: [0, spark.x],
+                    y: [0, spark.y],
+                    scale: [0, 1.15, 0],
+                    opacity: [0, 1, 0],
+                  }}
+                  transition={{
+                    delay: stage2FlareDelay + 0.05 + spark.delayOffset,
+                    duration: 0.56,
+                    times: [0, 0.38, 1],
+                    ease: 'easeOut',
+                  }}
+                  className="pointer-events-none absolute w-1.5 h-1.5 rounded-[1px]"
+                  style={{
+                    backgroundColor: '#FFFBEB',
+                    boxShadow: '0 0 6px #FACC15',
+                  }}
+                />
+              ))}
+            </>
+          )}
+        </div>
+
+        {/* Stage 3: Achievement Title & Description */}
+        <motion.div
+          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, x: -8 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{
+            delay: stage3DetailsDelay,
+            duration: reducedMotion ? 0.14 : 0.28,
+            ease: [0.16, 1, 0.3, 1],
+          }}
+          className="min-w-0 text-left"
+        >
+          <div className="text-xs font-bold leading-snug text-[#FFFDF5] truncate">
+            {achievement.title}
+          </div>
+          <div
+            className="text-[11px] leading-snug truncate"
+            style={{ color: theme.textMuted }}
+          >
+            {achievement.description}
+          </div>
+        </motion.div>
+      </div>
+
+      {/* Stage 3b: Coin Reward Pop */}
+      <motion.div
+        initial={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.72 }}
+        animate={
+          reducedMotion
+            ? { opacity: 1 }
+            : { opacity: 1, scale: [0.72, 1.12, 1] }
+        }
+        transition={{
+          delay: stage4RewardDelay,
+          duration: reducedMotion ? 0.14 : 0.32,
+          times: reducedMotion ? undefined : [0, 0.55, 1],
+          ease: [0.16, 1, 0.3, 1],
+        }}
+        className="relative flex items-center gap-1 font-mono text-xs font-bold tabular-nums shrink-0"
+        style={{ color: '#FDE68A' }}
+      >
+        <Coins className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+        <span>+{achievement.rewardCoins}</span>
+      </motion.div>
+    </motion.div>
+  );
+};
 
 function getRoyalStreakTitle(streak: number): string {
   if (streak >= 7) return 'Imperial Legend';
@@ -82,6 +407,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
   newTrophies,
   winStreak = 0,
   newlyUnlockedAchievements = [],
+  hapticIntensity = DEFAULT_HAPTIC_INTENSITY,
   theme,
   onPlayAgain,
   onReturnTitle,
@@ -117,7 +443,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
     const toVal = newTrophies;
 
     // Initial tactile lead-in tap when the counter begins rising
-    triggerTierHaptic(18);
+    triggerTierHaptic(18, hapticIntensity);
 
     const step = (now: number) => {
       const elapsed = now - startTs;
@@ -139,7 +465,7 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
     // Crescendo beat: ignite new Tier crest + ascending haptic celebration pulse
     const promoteTimer = window.setTimeout(() => {
       setTierRevealPhase('promoted');
-      triggerTierHaptic(TIER_PROMOTION_HAPTIC_CRESCENDO);
+      triggerTierHaptic(TIER_PROMOTION_HAPTIC_CRESCENDO, hapticIntensity);
     }, 360);
 
     return () => {
@@ -147,7 +473,19 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
       window.cancelAnimationFrame(rafId);
       window.clearTimeout(promoteTimer);
     };
-  }, [open, isTierPromotion, previousTrophies, newTrophies, prefersReducedMotion]);
+  }, [open, isTierPromotion, previousTrophies, newTrophies, prefersReducedMotion, hapticIntensity]);
+
+  // Synchronized subtle haptic beat on first achievement golden flare ignition
+  const unlockedAchievementCount = newlyUnlockedAchievements.length;
+  useEffect(() => {
+    if (!open || unlockedAchievementCount === 0 || isTierPromotion || prefersReducedMotion) {
+      return;
+    }
+    const flareTimer = window.setTimeout(() => {
+      triggerTierHaptic(ACHIEVEMENT_UNLOCK_HAPTIC, hapticIntensity);
+    }, 420);
+    return () => window.clearTimeout(flareTimer);
+  }, [open, unlockedAchievementCount, isTierPromotion, prefersReducedMotion, hapticIntensity]);
 
   if (!open) return null;
 
@@ -481,30 +819,46 @@ export const VictoryModal: React.FC<VictoryModalProps> = ({
           )}
         </div>
 
-        {/* Newly Unlocked Achievement Callouts */}
+        {/* Newly Unlocked Achievement Callouts — Multi-Stage Celebratory Showcase */}
         {unlockedBadgeDefs.length > 0 && (
-          <div className="relative space-y-1.5">
-            {unlockedBadgeDefs.map((ach) => (
-              <div
-                key={ach.id}
-                className="px-3.5 py-2 rounded-xl border flex items-center justify-between gap-2 text-xs"
-                style={{
-                  backgroundColor: 'rgba(200,155,60,0.16)',
-                  borderColor: `${theme.accentPrimary}88`,
-                }}
+          <div className="relative space-y-2">
+            <motion.div
+              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{
+                delay: prefersReducedMotion ? 0 : 0.2,
+                duration: prefersReducedMotion ? 0.14 : 0.24,
+                ease: [0.16, 1, 0.3, 1],
+              }}
+              className="flex items-center justify-between px-0.5 text-xs"
+            >
+              <span className="flex items-center gap-1.5 font-semibold text-[#FDE68A]">
+                <Award className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>
+                  {unlockedBadgeDefs.length === 1
+                    ? 'Honor Unlocked'
+                    : `${unlockedBadgeDefs.length} Honors Unlocked`}
+                </span>
+              </span>
+              <span
+                className="font-mono text-[11px] font-semibold tabular-nums"
+                style={{ color: theme.textMuted }}
               >
-                <span className="flex items-center gap-2 font-bold">
-                  <Award className="w-4 h-4 shrink-0" style={{ color: theme.accentPrimary }} />
-                  <span>Badge Unlocked: {ach.title}</span>
-                </span>
-                <span
-                  className="font-mono font-bold tabular-nums"
-                  style={{ color: theme.accentPrimary }}
-                >
-                  +{ach.rewardCoins}c
-                </span>
-              </div>
-            ))}
+                +{unlockedBadgeDefs.reduce((sum, a) => sum + a.rewardCoins, 0)} bonus coins
+              </span>
+            </motion.div>
+
+            <div className="space-y-2">
+              {unlockedBadgeDefs.map((ach, idx) => (
+                <AchievementUnlockCard
+                  key={ach.id}
+                  achievement={ach}
+                  index={idx}
+                  theme={theme}
+                  reducedMotion={Boolean(prefersReducedMotion)}
+                />
+              ))}
+            </div>
           </div>
         )}
 

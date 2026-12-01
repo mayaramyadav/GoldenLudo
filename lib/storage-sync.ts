@@ -54,6 +54,40 @@ export interface MatchHistoryEntry {
   playedAt: number;
 }
 
+export type HapticIntensity = 'none' | 'low' | 'medium' | 'high';
+
+export const HAPTIC_INTENSITY_LEVELS: readonly HapticIntensity[] = [
+  'none',
+  'low',
+  'medium',
+  'high',
+] as const;
+
+export const DEFAULT_HAPTIC_INTENSITY: HapticIntensity = 'medium';
+
+export function sanitizeHapticIntensity(raw: unknown): HapticIntensity {
+  if (typeof raw === 'string' && (HAPTIC_INTENSITY_LEVELS as readonly string[]).includes(raw)) {
+    return raw as HapticIntensity;
+  }
+  return DEFAULT_HAPTIC_INTENSITY;
+}
+
+export function scaleHapticPattern(
+  pattern: number | number[],
+  intensity: HapticIntensity
+): number | number[] | null {
+  if (intensity === 'none') return null;
+  const multiplier = intensity === 'low' ? 0.55 : intensity === 'high' ? 1.45 : 1;
+  if (typeof pattern === 'number') {
+    return Math.max(6, Math.round(pattern * multiplier));
+  }
+  return pattern.map((duration, idx) =>
+    idx % 2 === 0
+      ? Math.max(6, Math.round(duration * multiplier))
+      : Math.max(10, Math.round(duration))
+  );
+}
+
 export interface PlayerProfile {
   uid: string;
   displayName: string;
@@ -78,6 +112,7 @@ export interface PlayerProfile {
   unlockedPawnSkins: PawnSkinId[];
   equippedPawnSkin: PawnSkinId;
   soundTheme: SoundThemeId;
+  hapticIntensity: HapticIntensity;
   achievements: AchievementId[];
   recentMatches: MatchHistoryEntry[];
   dailyProgress: DailyChallengeRecord;
@@ -104,6 +139,7 @@ export interface PendingSyncDelta {
   unlockedPawnSkins?: PawnSkinId[];
   equippedPawnSkin?: PawnSkinId;
   soundTheme?: SoundThemeId;
+  hapticIntensity?: HapticIntensity;
   achievements?: AchievementId[];
   recentMatches?: MatchHistoryEntry[];
   dailyProgress?: DailyChallengeRecord;
@@ -224,6 +260,7 @@ export function createDefaultProfile(
     unlockedPawnSkins: ['classic-crown'],
     equippedPawnSkin: 'classic-crown',
     soundTheme: DEFAULT_SOUND_THEME,
+    hapticIntensity: DEFAULT_HAPTIC_INTENSITY,
     achievements: [],
     recentMatches: [],
     dailyProgress: createFreshDailyRecord(today),
@@ -303,6 +340,7 @@ export function loadLocalProfile(): PlayerProfile {
       unlockedPawnSkins,
       equippedPawnSkin,
       soundTheme: sanitizeSoundTheme(parsed.soundTheme),
+      hapticIntensity: sanitizeHapticIntensity(parsed.hapticIntensity),
       achievements: sanitizeAchievements(parsed.achievements),
       recentMatches: sanitizeHistory(parsed.recentMatches),
       dailyProgress: daily,
@@ -390,6 +428,7 @@ export function queueOfflineDelta(partial: Partial<PendingSyncDelta>): PendingSy
     unlockedPawnSkins: mergedPawns,
     equippedPawnSkin: partial.equippedPawnSkin ?? current.equippedPawnSkin,
     soundTheme: partial.soundTheme ?? current.soundTheme,
+    hapticIntensity: partial.hapticIntensity ?? current.hapticIntensity,
     achievements: mergedAchievements,
     recentMatches: partial.recentMatches ?? current.recentMatches,
     dailyProgress: partial.dailyProgress ?? current.dailyProgress,
@@ -499,6 +538,7 @@ export async function syncProfileWithCloud(
         unlockedPawnSkins: sanitizePawnSkins(localProfile.unlockedPawnSkins),
         equippedPawnSkin: localProfile.equippedPawnSkin || 'classic-crown',
         soundTheme: sanitizeSoundTheme(localProfile.soundTheme),
+        hapticIntensity: sanitizeHapticIntensity(localProfile.hapticIntensity),
         achievements: sanitizeAchievements(localProfile.achievements),
         recentMatches: sanitizeHistory(localProfile.recentMatches),
         dailyProgress:
@@ -632,6 +672,9 @@ export async function syncProfileWithCloud(
         soundTheme: sanitizeSoundTheme(
           pending.soundTheme ?? cloud.soundTheme ?? localProfile.soundTheme
         ),
+        hapticIntensity: sanitizeHapticIntensity(
+          pending.hapticIntensity ?? cloud.hapticIntensity ?? localProfile.hapticIntensity
+        ),
         achievements,
         recentMatches: mergeMatchHistory(
           cloud.recentMatches,
@@ -666,6 +709,7 @@ export async function syncProfileWithCloud(
         unlockedPawnSkins: merged.unlockedPawnSkins,
         equippedPawnSkin: merged.equippedPawnSkin,
         soundTheme: merged.soundTheme,
+        hapticIntensity: merged.hapticIntensity,
         achievements: merged.achievements,
         recentMatches: merged.recentMatches,
         dailyProgress: merged.dailyProgress,
@@ -738,6 +782,7 @@ export async function persistProfileUpdate(
       unlockedPawnSkins: profile.unlockedPawnSkins,
       equippedPawnSkin: profile.equippedPawnSkin,
       soundTheme: sanitizeSoundTheme(profile.soundTheme),
+      hapticIntensity: sanitizeHapticIntensity(profile.hapticIntensity),
       achievements: profile.achievements,
       recentMatches: profile.recentMatches,
       dailyProgress: profile.dailyProgress,
@@ -773,6 +818,7 @@ export async function persistProfileUpdate(
       unlockedPawnSkins: sanitizePawnSkins(profile.unlockedPawnSkins),
       equippedPawnSkin: profile.equippedPawnSkin,
       soundTheme: sanitizeSoundTheme(profile.soundTheme),
+      hapticIntensity: sanitizeHapticIntensity(profile.hapticIntensity),
       achievements: sanitizeAchievements(profile.achievements),
       recentMatches: sanitizeHistory(profile.recentMatches),
       dailyProgress: profile.dailyProgress,
@@ -812,6 +858,7 @@ export async function persistProfileUpdate(
       unlockedPawnSkins: profile.unlockedPawnSkins,
       equippedPawnSkin: profile.equippedPawnSkin,
       soundTheme: sanitizeSoundTheme(profile.soundTheme),
+      hapticIntensity: sanitizeHapticIntensity(profile.hapticIntensity),
       achievements: profile.achievements,
       recentMatches: profile.recentMatches,
       dailyProgress: profile.dailyProgress,

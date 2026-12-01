@@ -21,10 +21,14 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ compact = fa
         onClick={() => {
           install();
         }}
-        className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#C89B3C]/18 border border-[#C89B3C]/45 text-[#F7F0E3] text-xs font-semibold flex items-center gap-2 hover:bg-[#C89B3C]/28 active:scale-[0.97] transition-all whitespace-nowrap shrink-0"
+        aria-label="Install Loodu Royale app"
+        title="Install App"
+        className={`min-h-[44px] ${compact ? 'min-w-[44px] px-2.5 sm:px-3.5 justify-center' : 'px-3.5'} py-2 rounded-xl bg-[#C89B3C]/18 border border-[#C89B3C]/45 text-[#F7F0E3] text-xs font-semibold flex items-center gap-2 hover:bg-[#C89B3C]/28 active:scale-[0.97] transition-all whitespace-nowrap shrink-0 cursor-pointer`}
       >
-        <Download className="w-4 h-4 text-[#C89B3C]" />
-        <span>{compact ? 'Install' : 'Install App'}</span>
+        <Download className="w-4 h-4 text-[#C89B3C] shrink-0" />
+        <span className={compact ? 'hidden sm:inline' : undefined}>
+          {compact ? 'Install' : 'Install App'}
+        </span>
       </button>
     );
   }
@@ -35,10 +39,14 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ compact = fa
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#C89B3C]/18 border border-[#C89B3C]/45 text-[#F7F0E3] text-xs font-semibold flex items-center gap-2 hover:bg-[#C89B3C]/28 active:scale-[0.97] transition-all whitespace-nowrap shrink-0"
+          aria-label="Install Loodu Royale app"
+          title="Install App"
+          className={`min-h-[44px] ${compact ? 'min-w-[44px] px-2.5 sm:px-3.5 justify-center' : 'px-3.5'} py-2 rounded-xl bg-[#C89B3C]/18 border border-[#C89B3C]/45 text-[#F7F0E3] text-xs font-semibold flex items-center gap-2 hover:bg-[#C89B3C]/28 active:scale-[0.97] transition-all whitespace-nowrap shrink-0 cursor-pointer`}
         >
-          <Share className="w-4 h-4 text-[#C89B3C]" />
-          <span>{compact ? 'Install' : 'Install App'}</span>
+          <Share className="w-4 h-4 text-[#C89B3C] shrink-0" />
+          <span className={compact ? 'hidden sm:inline' : undefined}>
+            {compact ? 'Install' : 'Install App'}
+          </span>
         </button>
 
         {showIOSGuide && (

@@ -42,7 +42,7 @@ export const RoyalCrestLogo: React.FC<RoyalCrestLogoProps> = ({
           <circle cx="20.5" cy="34.5" r="1.7" fill="#1A120E" />
           <circle cx="27.5" cy="34.5" r="1.7" fill="#1A120E" />
         </svg>
-        <span className="font-display text-base sm:text-lg font-bold tracking-wide text-[#F7F0E3]">
+        <span className="hidden sm:inline font-display text-base sm:text-lg font-bold tracking-wide text-[#F7F0E3]">
           Loodu Royale
         </span>
       </div>

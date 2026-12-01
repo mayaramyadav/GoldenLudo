@@ -299,13 +299,13 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       </div>
 
       {/* Compact Top Perimeter Utility Bar */}
-      <header className="relative z-20 w-full max-w-7xl mx-auto px-4 sm:px-8 pt-safe pb-2 flex items-center justify-between gap-2">
+      <header className="relative z-20 w-full max-w-7xl mx-auto px-3 sm:px-8 pt-safe pb-2 flex items-center justify-between gap-1.5 sm:gap-2">
         <button
           type="button"
           onClick={onOpenProfile}
           aria-label="Open player profile, avatar, and statistics"
           title="View Player Profile, Avatar & Stats"
-          className="min-h-[44px] -ml-1.5 px-2 rounded-xl hover:bg-white/8 flex items-center gap-2 sm:gap-3 text-xs sm:text-sm font-mono tabular-nums min-w-0 transition-colors cursor-pointer"
+          className="min-h-[44px] -ml-1 px-1.5 sm:px-2 rounded-xl hover:bg-white/8 flex items-center gap-1.5 sm:gap-3 text-xs sm:text-sm font-mono tabular-nums min-w-0 transition-colors cursor-pointer"
         >
           <PlayerAvatar
             name={profile.displayName}
@@ -314,16 +314,16 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             size="sm"
             accentColor={theme.accentPrimary}
           />
-          <span className="flex items-center gap-1.5 font-bold" style={{ color: theme.accentPrimary }}>
+          <span className="flex items-center gap-1 sm:gap-1.5 font-bold" style={{ color: theme.accentPrimary }}>
             <Coins className="w-4 h-4 shrink-0" />
             <span>{profile.coins.toLocaleString('en-US')}</span>
           </span>
-          <span aria-hidden="true" className="opacity-35">·</span>
-          <span className="flex items-center gap-1.5 text-[#F7F0E3]">
+          <span aria-hidden="true" className="hidden sm:inline opacity-35">·</span>
+          <span className="hidden sm:flex items-center gap-1.5 text-[#F7F0E3]">
             <Trophy className="w-4 h-4 shrink-0 text-[#C89B3C]" />
             <span>{profile.trophies.toLocaleString('en-US')}</span>
           </span>
-          <span aria-hidden="true" className="opacity-35">·</span>
+          <span aria-hidden="true" className="hidden sm:inline opacity-35">·</span>
           <motion.span
             animate={
               shouldPulseStreak
@@ -335,7 +335,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 ? { duration: 2.2, repeat: Infinity, ease: 'easeInOut' }
                 : { duration: 0.2 }
             }
-            className="flex items-center gap-1 font-bold text-amber-300"
+            className="hidden sm:flex items-center gap-1 font-bold text-amber-300"
             title={`Day ${dailyStreakDay} Daily Login Streak${dailyStreakClaimable ? ` (+${todayStreakBonus} coins ready)` : ''}`}
           >
             <Flame className="w-3.5 h-3.5 text-amber-400 shrink-0" />
@@ -343,9 +343,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           </motion.span>
           {profile.winStreak >= 2 && (
             <>
-              <span aria-hidden="true" className="hidden sm:inline opacity-35">·</span>
+              <span aria-hidden="true" className="hidden md:inline opacity-35">·</span>
               <span
-                className="hidden sm:flex items-center gap-1 text-[#D8C9B8]"
+                className="hidden md:flex items-center gap-1 text-[#D8C9B8]"
                 title="Consecutive Win Streak"
               >
                 <span>{profile.winStreak}W</span>
@@ -362,7 +362,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             onClick={onOpenSpinWheel}
             aria-label="Open Daily Royal Spin Wheel"
             title="Daily Royal Spin Wheel"
-            className="relative min-h-[44px] px-2.5 sm:px-3 rounded-xl border flex items-center gap-1.5 text-xs font-bold transition-colors cursor-pointer"
+            className="relative min-h-[44px] min-w-[44px] px-2.5 sm:px-3 rounded-xl border flex items-center justify-center gap-1.5 text-xs font-bold transition-colors cursor-pointer"
             style={{
               backgroundColor: spinAvailable ? 'rgba(200, 155, 60, 0.2)' : 'rgba(255,255,255,0.08)',
               borderColor: spinAvailable ? theme.accentPrimary : 'rgba(255,255,255,0.12)',
@@ -370,11 +370,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             }}
           >
             <Sparkles className="w-4 h-4 shrink-0" style={{ color: theme.accentPrimary }} />
-            <span className="hidden xs:inline sm:inline">Spin</span>
+            <span className="hidden sm:inline">Spin</span>
             {spinAvailable && (
               <span
                 aria-hidden="true"
-                className="w-2 h-2 rounded-full animate-pulse"
+                className="absolute top-1.5 right-1.5 sm:static w-2 h-2 rounded-full animate-pulse"
                 style={{ backgroundColor: '#34D399' }}
               />
             )}
@@ -413,15 +413,16 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             <button
               type="button"
               onClick={onSignOut}
+              aria-label={`Signed in as ${profile.displayName}. Tap to sign out.`}
               title={`Signed in as ${profile.displayName}. Tap to sign out.`}
-              className="min-h-[44px] px-3 sm:px-3.5 rounded-xl bg-white/8 hover:bg-white/14 border border-white/12 flex items-center gap-2 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
+              className="min-h-[44px] min-w-[44px] px-2.5 sm:px-3.5 rounded-xl bg-white/8 hover:bg-white/14 border border-white/12 flex items-center justify-center gap-1.5 sm:gap-2 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer"
             >
               {isOnline ? (
                 <Cloud className={`w-4 h-4 text-emerald-400 shrink-0 ${syncing ? 'animate-pulse' : ''}`} />
               ) : (
                 <CloudOff className="w-4 h-4 text-amber-400 shrink-0" />
               )}
-              <span className="max-w-[76px] sm:max-w-[120px] truncate">{profile.displayName}</span>
+              <span className="hidden sm:inline max-w-[120px] truncate">{profile.displayName}</span>
               <LogOut className="w-3.5 h-3.5 opacity-60 shrink-0" />
             </button>
           ) : (
@@ -429,7 +430,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               type="button"
               onClick={onSignIn}
               disabled={!isOnline}
-              className="min-h-[44px] px-3 sm:px-3.5 rounded-xl bg-white/10 hover:bg-white/16 border border-white/15 flex items-center gap-2 text-xs font-semibold whitespace-nowrap disabled:opacity-50 transition-colors cursor-pointer"
+              aria-label="Sign in to sync account"
+              title="Sync Account"
+              className="min-h-[44px] min-w-[44px] px-2.5 sm:px-3.5 rounded-xl bg-white/10 hover:bg-white/16 border border-white/15 flex items-center justify-center gap-2 text-xs font-semibold whitespace-nowrap disabled:opacity-50 transition-colors cursor-pointer"
             >
               <LogIn className="w-4 h-4 text-[#C89B3C] shrink-0" />
               <span className="hidden sm:inline">Sync Account</span>
@@ -439,7 +442,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
       </header>
 
       {/* Main Title Stage */}
-      <main className="relative z-10 flex-1 w-full max-w-7xl mx-auto px-3.5 sm:px-8 pt-2 pb-24 sm:py-6 lg:pb-6 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-10 items-center">
+      <main className="relative z-10 flex-1 w-full max-w-7xl mx-auto px-3.5 sm:px-8 pt-2 pb-20 sm:py-6 lg:pb-6 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-10 items-center">
         {/* Left Zone: Brand Crest & Desktop Retention Hub */}
         <motion.section
           initial={{ opacity: 0, y: 14 }}
@@ -639,7 +642,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                   type="button"
                   whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
                   onClick={onClaimDailyStreak}
-                  className="relative min-h-[40px] sm:min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 cursor-pointer border border-white/25"
+                  className="relative min-h-[44px] px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5 cursor-pointer border border-white/25"
                   style={{
                     background: `linear-gradient(180deg, #F5D782 0%, ${theme.accentPrimary} 100%)`,
                     color: theme.accentText,
@@ -654,10 +657,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               <button
                 type="button"
                 onClick={onOpenChallenges}
-                className="relative z-10 min-h-[40px] sm:min-h-[44px] px-2.5 sm:px-3 rounded-xl bg-white/6 hover:bg-white/12 border border-white/10 text-xs font-semibold text-emerald-300 flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                aria-label="Daily streak reward claimed — view 7-day ladder"
+                className="relative z-10 min-h-[44px] px-2.5 sm:px-3 rounded-xl bg-white/6 hover:bg-white/12 border border-white/10 text-xs font-semibold text-emerald-300 flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
               >
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden xs:inline sm:inline">Claimed</span>
+                <span className="hidden sm:inline">Claimed</span>
                 <ChevronRight className="w-3.5 h-3.5 opacity-60 shrink-0" />
               </button>
             )}
@@ -856,149 +860,149 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 ) : (
                   <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-black/25">
                     {([2, 3, 4] as (2 | 3 | 4)[]).map((count) => (
-                      <button
-                        key={count}
-                        type="button"
-                        onClick={() => setLocalCount(count)}
-                        className="min-h-[36px] px-3 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
-                        style={{
-                          backgroundColor:
-                            localCount === count ? 'rgba(255,255,255,0.14)' : 'transparent',
-                          color: localCount === count ? theme.textPrimary : theme.textMuted,
-                        }}
-                      >
-                        {count}P
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {activePassColors.map((color, idx) => {
-                  const house = theme.houses[color];
-                  const seatIsBot = idx > 0 && !!passBots[color];
-                  return (
-                    <div
-                      key={color}
-                      className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-black/30 border border-white/10"
-                    >
-                      <span
-                        className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0"
-                        style={{ backgroundColor: house.base, color: house.text }}
-                      >
-                        {isTeamMode ? (color === 'red' || color === 'yellow' ? 'A' : 'B') : house.symbol}
-                      </span>
-                      <input
-                        type="text"
-                        maxLength={18}
-                        value={passNames[color]}
-                        onChange={(e) =>
-                          setPassNames((prev) => ({ ...prev, [color]: e.target.value }))
-                        }
-                        aria-label={`${house.name} player name`}
-                        placeholder={`Player ${idx + 1}`}
-                        className="min-w-0 flex-1 bg-transparent text-xs font-medium text-[#F7F0E3] placeholder:text-white/30 focus:outline-none"
-                      />
-                      {idx > 0 && (
                         <button
+                          key={count}
                           type="button"
-                          onClick={() =>
-                            setPassBots((prev) => ({ ...prev, [color]: !prev[color] }))
-                          }
-                          title={seatIsBot ? 'Switch seat to Human' : 'Switch seat to AI Bot'}
-                          className="min-h-[32px] px-2 rounded-lg bg-white/8 hover:bg-white/14 text-[11px] font-semibold flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
+                          onClick={() => setLocalCount(count)}
+                          className="min-h-[44px] px-3 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
                           style={{
-                            color: seatIsBot ? theme.accentPrimary : theme.textMuted,
+                            backgroundColor:
+                              localCount === count ? 'rgba(255,255,255,0.14)' : 'transparent',
+                            color: localCount === count ? theme.textPrimary : theme.textMuted,
                           }}
                         >
-                          {seatIsBot ? <Bot className="w-3 h-3" /> : <User className="w-3 h-3" />}
-                          <span>{seatIsBot ? 'AI' : 'Human'}</span>
+                          {count}P
                         </button>
-                      )}
+                      ))}
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <div className="text-xs font-medium" style={{ color: theme.textMuted }}>
-                  Table Size
+                  )}
                 </div>
-                {isTeamMode ? (
-                  <div
-                    className="min-h-[48px] px-3 rounded-xl bg-black/25 border border-white/10 flex flex-col justify-center"
-                    style={{ color: theme.textPrimary }}
-                  >
-                    <div className="text-xs font-bold">4 Players (2v2)</div>
-                    <div className="text-[10px]" style={{ color: theme.textMuted }}>
-                      R+Y vs G+B Allies
-                    </div>
-                  </div>
-                ) : selectedCard === 'computer' ? (
-                  <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-black/25">
-                    {([2, 3, 4] as (2 | 3 | 4)[]).map((count) => (
-                      <button
-                        key={count}
-                        type="button"
-                        onClick={() => setLocalCount(count)}
-                        className="min-h-[40px] rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
-                        style={{
-                          backgroundColor:
-                            localCount === count ? 'rgba(255,255,255,0.14)' : 'transparent',
-                          color: localCount === count ? theme.textPrimary : theme.textMuted,
-                        }}
-                      >
-                        {count}P
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/25">
-                    {([2, 4] as (2 | 4)[]).map((count) => (
-                      <button
-                        key={count}
-                        type="button"
-                        onClick={() => setOnlineCount(count)}
-                        className="min-h-[40px] rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
-                        style={{
-                          backgroundColor:
-                            onlineCount === count ? 'rgba(255,255,255,0.14)' : 'transparent',
-                          color: onlineCount === count ? theme.textPrimary : theme.textMuted,
-                        }}
-                      >
-                        {count} Players
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
 
-              {selectedCard === 'computer' ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {activePassColors.map((color, idx) => {
+                    const house = theme.houses[color];
+                    const seatIsBot = idx > 0 && !!passBots[color];
+                    return (
+                      <div
+                        key={color}
+                        className="min-h-[48px] flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-black/30 border border-white/10"
+                      >
+                        <span
+                          className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0"
+                          style={{ backgroundColor: house.base, color: house.text }}
+                        >
+                          {isTeamMode ? (color === 'red' || color === 'yellow' ? 'A' : 'B') : house.symbol}
+                        </span>
+                        <input
+                          type="text"
+                          maxLength={18}
+                          value={passNames[color]}
+                          onChange={(e) =>
+                            setPassNames((prev) => ({ ...prev, [color]: e.target.value }))
+                          }
+                          aria-label={`${house.name} player name`}
+                          placeholder={`Player ${idx + 1}`}
+                          className="min-w-0 flex-1 bg-transparent text-xs font-medium text-[#F7F0E3] placeholder:text-white/30 focus:outline-none"
+                        />
+                        {idx > 0 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPassBots((prev) => ({ ...prev, [color]: !prev[color] }))
+                            }
+                            title={seatIsBot ? 'Switch seat to Human' : 'Switch seat to AI Bot'}
+                            className="min-h-[40px] px-2.5 rounded-lg bg-white/8 hover:bg-white/14 text-[11px] font-semibold flex items-center gap-1 shrink-0 transition-colors cursor-pointer"
+                            style={{
+                              color: seatIsBot ? theme.accentPrimary : theme.textMuted,
+                            }}
+                          >
+                            {seatIsBot ? <Bot className="w-3 h-3" /> : <User className="w-3 h-3" />}
+                            <span>{seatIsBot ? 'AI' : 'Human'}</span>
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                 <div className="space-y-1.5">
                   <div className="text-xs font-medium" style={{ color: theme.textMuted }}>
-                    Computer Skill
+                    Table Size
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/25">
-                    {(['casual', 'tactical'] as BotDifficulty[]).map((diff) => (
-                      <button
-                        key={diff}
-                        type="button"
-                        onClick={() => setDifficulty(diff)}
-                        className="min-h-[40px] rounded-lg text-xs font-semibold capitalize transition-colors whitespace-nowrap cursor-pointer"
-                        style={{
-                          backgroundColor:
-                            difficulty === diff ? 'rgba(255,255,255,0.14)' : 'transparent',
-                          color: difficulty === diff ? theme.textPrimary : theme.textMuted,
-                        }}
-                      >
-                        {diff}
-                      </button>
-                    ))}
-                  </div>
+                  {isTeamMode ? (
+                    <div
+                      className="min-h-[48px] px-3 rounded-xl bg-black/25 border border-white/10 flex flex-col justify-center"
+                      style={{ color: theme.textPrimary }}
+                    >
+                      <div className="text-xs font-bold">4 Players (2v2)</div>
+                      <div className="text-[10px]" style={{ color: theme.textMuted }}>
+                        R+Y vs G+B Allies
+                      </div>
+                    </div>
+                  ) : selectedCard === 'computer' ? (
+                    <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-black/25">
+                      {([2, 3, 4] as (2 | 3 | 4)[]).map((count) => (
+                        <button
+                          key={count}
+                          type="button"
+                          onClick={() => setLocalCount(count)}
+                          className="min-h-[44px] rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                          style={{
+                            backgroundColor:
+                              localCount === count ? 'rgba(255,255,255,0.14)' : 'transparent',
+                            color: localCount === count ? theme.textPrimary : theme.textMuted,
+                          }}
+                        >
+                          {count}P
+                        </button>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/25">
+                      {([2, 4] as (2 | 4)[]).map((count) => (
+                        <button
+                          key={count}
+                          type="button"
+                          onClick={() => setOnlineCount(count)}
+                          className="min-h-[44px] rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                          style={{
+                            backgroundColor:
+                              onlineCount === count ? 'rgba(255,255,255,0.14)' : 'transparent',
+                            color: onlineCount === count ? theme.textPrimary : theme.textMuted,
+                          }}
+                        >
+                          {count} Players
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
+
+                {selectedCard === 'computer' ? (
+                  <div className="space-y-1.5">
+                    <div className="text-xs font-medium" style={{ color: theme.textMuted }}>
+                      Computer Skill
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/25">
+                      {(['casual', 'tactical'] as BotDifficulty[]).map((diff) => (
+                        <button
+                          key={diff}
+                          type="button"
+                          onClick={() => setDifficulty(diff)}
+                          className="min-h-[44px] rounded-lg text-xs font-semibold capitalize transition-colors whitespace-nowrap cursor-pointer"
+                          style={{
+                            backgroundColor:
+                              difficulty === diff ? 'rgba(255,255,255,0.14)' : 'transparent',
+                            color: difficulty === diff ? theme.textPrimary : theme.textMuted,
+                          }}
+                        >
+                          {diff}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
               ) : (
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
@@ -1117,7 +1121,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           borderColor: theme.panelBorder,
         }}
       >
-        <div className="max-w-lg mx-auto grid grid-cols-5 h-16">
+        <div className="max-w-lg mx-auto grid grid-cols-5 h-14">
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}

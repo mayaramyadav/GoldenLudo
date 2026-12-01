@@ -86,6 +86,15 @@ service cloud.firestore {
       ];
     }
 
+    function isValidHapticIntensity(intensity) {
+      return intensity is string && intensity.size() <= 16 && intensity in [
+        'none',
+        'low',
+        'medium',
+        'high'
+      ];
+    }
+
     function isValidUserProfile(data) {
       return data.keys().hasAll([
           'uid', 'displayName', 'trophies', 'coins', 'gamesPlayed', 'wins',
@@ -101,7 +110,7 @@ service cloud.firestore {
           'unlockedThemes', 'equippedTheme',
           'unlockedDiceSkins', 'equippedDiceSkin',
           'unlockedPawnSkins', 'equippedPawnSkin',
-          'soundTheme',
+          'soundTheme', 'hapticIntensity',
           'achievements', 'recentMatches',
           'dailyProgress', 'createdAt', 'updatedAt'
         ])
@@ -158,6 +167,7 @@ service cloud.firestore {
         ))
         && (!('equippedPawnSkin' in data) || isValidPawnSkinId(data.equippedPawnSkin))
         && (!('soundTheme' in data) || isValidSoundThemeId(data.soundTheme))
+        && (!('hapticIntensity' in data) || isValidHapticIntensity(data.hapticIntensity))
         && (!('achievements' in data) || (
           data.achievements is list
           && data.achievements.size() <= 12

@@ -160,7 +160,7 @@ export const ChallengesSheet: React.FC<ChallengesSheetProps> = ({
             </div>
 
             {/* 7-Day Escalating Coin Grid */}
-            <div className="grid grid-cols-7 gap-1.5">
+            <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
               {DAILY_STREAK_REWARDS.map((tier) => {
                 const isPast = tier.day < activeTierDay;
                 const isToday = tier.day === activeTierDay;
@@ -170,7 +170,7 @@ export const ChallengesSheet: React.FC<ChallengesSheetProps> = ({
                 return (
                   <div
                     key={tier.day}
-                    className="rounded-xl px-1 py-2 border flex flex-col items-center justify-center text-center gap-0.5 transition-colors"
+                    className="min-w-0 rounded-xl px-0.5 py-1.5 sm:px-1 sm:py-2 border flex flex-col items-center justify-center text-center gap-0.5 transition-colors"
                     style={{
                       backgroundColor: isReadyTile
                         ? `${theme.accentPrimary}2E`
@@ -185,7 +185,7 @@ export const ChallengesSheet: React.FC<ChallengesSheetProps> = ({
                     }}
                   >
                     <span
-                      className="text-[10px] font-medium leading-none"
+                      className="text-[9px] sm:text-[10px] font-medium leading-none"
                       style={{
                         color: isReadyTile
                           ? theme.textPrimary
@@ -211,7 +211,7 @@ export const ChallengesSheet: React.FC<ChallengesSheetProps> = ({
                       />
                     )}
                     <span
-                      className="font-mono text-[10px] font-bold tabular-nums leading-none"
+                      className="font-mono text-[9px] sm:text-[10px] font-bold tabular-nums leading-none"
                       style={{
                         color: isReadyTile
                           ? theme.accentPrimary

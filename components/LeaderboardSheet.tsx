@@ -119,7 +119,7 @@ export const LeaderboardSheet: React.FC<LeaderboardSheetProps> = ({
         </div>
 
         {/* Interactive Filter Tabs */}
-        <div className="px-5 py-3 flex items-center gap-1.5 border-b border-white/10">
+        <div className="px-5 py-3 flex items-center gap-1.5 overflow-x-auto border-b border-white/10">
           {(
             [
               { id: 'trophies', label: 'Top Trophies' },
@@ -133,7 +133,7 @@ export const LeaderboardSheet: React.FC<LeaderboardSheetProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => setSortBy(tab.id)}
-                className="min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[44px] px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 style={{
                   backgroundColor: active ? theme.accentPrimary : 'rgba(255,255,255,0.06)',
                   color: active ? theme.accentText : theme.textMuted,
@@ -147,14 +147,14 @@ export const LeaderboardSheet: React.FC<LeaderboardSheetProps> = ({
 
         {/* Sign-In Nudge for Guests */}
         {!isSignedIn && (
-          <div className="mx-5 mt-3 px-4 py-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-3">
+          <div className="mx-5 mt-3 px-4 py-3 rounded-xl bg-white/5 border border-white/10 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             <p className="text-xs leading-relaxed" style={{ color: theme.textMuted }}>
               Sign in with Google to publish your rank globally and sync across devices.
             </p>
             <button
               type="button"
               onClick={onSignIn}
-              className="min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0"
+              className="min-h-[44px] px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
               style={{
                 backgroundColor: theme.accentPrimary,
                 color: theme.accentText,

@@ -215,17 +215,17 @@ export const ThemeVaultSheet: React.FC<ThemeVaultSheetProps> = ({
           </div>
 
           {/* Segmented Vault Category Switcher */}
-          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-black/30">
+          <div className="grid grid-cols-3 gap-1 sm:gap-1.5 p-1 rounded-xl bg-black/30">
             <button
               type="button"
               onClick={() => setActiveTab('boards')}
-              className="min-h-[40px] rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="min-h-[44px] px-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
               style={{
                 backgroundColor: activeTab === 'boards' ? theme.accentPrimary : 'transparent',
                 color: activeTab === 'boards' ? theme.accentText : theme.textMuted,
               }}
             >
-              <Palette className="w-3.5 h-3.5" />
+              <Palette className="hidden sm:block w-3.5 h-3.5 shrink-0" />
               <span>Boards</span>
               <span className="font-mono text-[10px] opacity-80 tabular-nums">
                 {profile.unlockedThemes.length}/{THEME_LIST.length}
@@ -235,13 +235,13 @@ export const ThemeVaultSheet: React.FC<ThemeVaultSheetProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('dice')}
-              className="min-h-[40px] rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="min-h-[44px] px-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
               style={{
                 backgroundColor: activeTab === 'dice' ? theme.accentPrimary : 'transparent',
                 color: activeTab === 'dice' ? theme.accentText : theme.textMuted,
               }}
             >
-              <Dices className="w-3.5 h-3.5" />
+              <Dices className="hidden sm:block w-3.5 h-3.5 shrink-0" />
               <span>Dice</span>
               <span className="font-mono text-[10px] opacity-80 tabular-nums">
                 {profile.unlockedDiceSkins.length}/{DICE_SKIN_LIST.length}
@@ -251,13 +251,13 @@ export const ThemeVaultSheet: React.FC<ThemeVaultSheetProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('pawns')}
-              className="min-h-[40px] rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="min-h-[44px] px-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
               style={{
                 backgroundColor: activeTab === 'pawns' ? theme.accentPrimary : 'transparent',
                 color: activeTab === 'pawns' ? theme.accentText : theme.textMuted,
               }}
             >
-              <Crown className="w-3.5 h-3.5" />
+              <Crown className="hidden sm:block w-3.5 h-3.5 shrink-0" />
               <span>Pawns</span>
               <span className="font-mono text-[10px] opacity-80 tabular-nums">
                 {profile.unlockedPawnSkins.length}/{PAWN_SKIN_LIST.length}

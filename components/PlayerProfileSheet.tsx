@@ -25,10 +25,16 @@ import {
   Trophy,
   User,
   Users,
+  Vibrate,
   X,
 } from 'lucide-react';
 import { BOARD_THEMES, BoardTheme } from '@/lib/themes';
-import { PlayerProfile } from '@/lib/storage-sync';
+import {
+  HAPTIC_INTENSITY_LEVELS,
+  HapticIntensity,
+  PlayerProfile,
+  sanitizeHapticIntensity,
+} from '@/lib/storage-sync';
 import { ACHIEVEMENTS, AchievementDef } from '@/lib/cosmetics';
 import { GAME_MODE_META } from '@/lib/ludo-engine';
 import { getTrophyTier } from '@/lib/trophy-tiers';
@@ -51,6 +57,7 @@ interface PlayerProfileSheetProps {
   syncing: boolean;
   theme: BoardTheme;
   onSelectAvatar: (avatarId: AvatarSelectionId) => void;
+  onChangeHapticIntensity: (intensity: HapticIntensity) => void;
   onSignIn: () => void;
   onSignOut: () => void;
   onOpenThemes: () => void;
@@ -129,6 +136,7 @@ export const PlayerProfileSheet: React.FC<PlayerProfileSheetProps> = ({
   syncing,
   theme,
   onSelectAvatar,
+  onChangeHapticIntensity,
   onSignIn,
   onSignOut,
   onOpenThemes,
@@ -146,6 +154,15 @@ export const PlayerProfileSheet: React.FC<PlayerProfileSheetProps> = ({
   const equippedBoard = BOARD_THEMES[profile.equippedTheme] || BOARD_THEMES['royal-heritage'];
   const effectiveGooglePhoto = sanitizeAvatarPhotoUrl(googlePhotoUrl || profile.avatarUrl);
   const isGoogleSelected = profile.avatarId === 'google' && Boolean(effectiveGooglePhoto);
+  const hapticIntensity = sanitizeHapticIntensity(profile.hapticIntensity);
+  const hapticIndex = Math.max(0, HAPTIC_INTENSITY_LEVELS.indexOf(hapticIntensity));
+  const hapticOptions: { id: HapticIntensity; label: string; hint: string }[] = [
+    { id: 'none', label: 'None', hint: 'Vibration off' },
+    { id: 'low', label: 'Low', hint: 'Subtle tactile taps' },
+    { id: 'medium', label: 'Medium', hint: 'Balanced dice & capture feel' },
+    { id: 'high', label: 'High', hint: 'Pronounced royal impact' },
+  ];
+  const activeHapticOption = hapticOptions[hapticIndex] || hapticOptions[2];
 
   // Circular SVG win-rate progress geometry
   const ringRadius = 32;
@@ -278,49 +295,49 @@ export const PlayerProfileSheet: React.FC<PlayerProfileSheetProps> = ({
                 <button
                   type="button"
                   onClick={() => setActiveTab('overview')}
-                  className="min-h-[40px] px-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1 whitespace-nowrap transition-colors cursor-pointer"
+                  className="min-h-[44px] px-1 sm:px-1.5 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 whitespace-nowrap transition-colors cursor-pointer"
                   style={{
                     backgroundColor: activeTab === 'overview' ? theme.accentPrimary : 'transparent',
                     color: activeTab === 'overview' ? theme.accentText : theme.textMuted,
                   }}
                 >
-                  <User className="w-3.5 h-3.5 shrink-0" />
+                  <User className="hidden sm:block w-3.5 h-3.5 shrink-0" />
                   <span>Overview</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('avatar')}
-                  className="min-h-[40px] px-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1 whitespace-nowrap transition-colors cursor-pointer"
+                  className="min-h-[44px] px-1 sm:px-1.5 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 whitespace-nowrap transition-colors cursor-pointer"
                   style={{
                     backgroundColor: activeTab === 'avatar' ? theme.accentPrimary : 'transparent',
                     color: activeTab === 'avatar' ? theme.accentText : theme.textMuted,
                   }}
                 >
-                  <ImageIcon className="w-3.5 h-3.5 shrink-0" />
+                  <ImageIcon className="hidden sm:block w-3.5 h-3.5 shrink-0" />
                   <span>Avatar</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('badges')}
-                  className="min-h-[40px] px-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1 whitespace-nowrap transition-colors cursor-pointer"
+                  className="min-h-[44px] px-1 sm:px-1.5 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 whitespace-nowrap transition-colors cursor-pointer"
                   style={{
                     backgroundColor: activeTab === 'badges' ? theme.accentPrimary : 'transparent',
                     color: activeTab === 'badges' ? theme.accentText : theme.textMuted,
                   }}
                 >
-                  <Award className="w-3.5 h-3.5 shrink-0" />
+                  <Award className="hidden sm:block w-3.5 h-3.5 shrink-0" />
                   <span>Badges</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab('history')}
-                  className="min-h-[40px] px-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1 whitespace-nowrap transition-colors cursor-pointer"
+                  className="min-h-[44px] px-1 sm:px-1.5 rounded-lg text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 whitespace-nowrap transition-colors cursor-pointer"
                   style={{
                     backgroundColor: activeTab === 'history' ? theme.accentPrimary : 'transparent',
                     color: activeTab === 'history' ? theme.accentText : theme.textMuted,
                   }}
                 >
-                  <History className="w-3.5 h-3.5 shrink-0" />
+                  <History className="hidden sm:block w-3.5 h-3.5 shrink-0" />
                   <span>History</span>
                 </button>
               </div>
@@ -395,7 +412,7 @@ export const PlayerProfileSheet: React.FC<PlayerProfileSheetProps> = ({
                         </span>
                       </motion.button>
                     ) : !isSignedIn ? (
-                      <div className="p-3.5 rounded-2xl border border-white/10 bg-black/25 flex items-center justify-between gap-3">
+                      <div className="p-3.5 rounded-2xl border border-white/10 bg-black/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="min-w-0">
                           <div className="text-sm font-semibold">Use Your Google Photo</div>
                           <div className="mt-0.5 text-xs" style={{ color: theme.textMuted }}>
@@ -406,7 +423,7 @@ export const PlayerProfileSheet: React.FC<PlayerProfileSheetProps> = ({
                           type="button"
                           disabled={!isOnline}
                           onClick={onSignIn}
-                          className="min-h-[40px] px-3.5 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 cursor-pointer"
+                          className="min-h-[44px] px-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-50 cursor-pointer"
                           style={{
                             backgroundColor: theme.accentPrimary,
                             color: theme.accentText,
@@ -539,49 +556,49 @@ export const PlayerProfileSheet: React.FC<PlayerProfileSheetProps> = ({
                       </div>
                     </div>
 
-                    <div className="flex-1 w-full grid grid-cols-3 gap-2 text-center sm:text-left">
-                      <div className="px-2.5 py-2 rounded-xl bg-white/[0.04]">
-                        <div className="text-[11px] font-medium" style={{ color: theme.textMuted }}>
+                    <div className="flex-1 w-full grid grid-cols-3 gap-1.5 sm:gap-2 text-center sm:text-left">
+                      <div className="min-w-0 px-2 sm:px-2.5 py-2 rounded-xl bg-white/[0.04]">
+                        <div className="text-[11px] font-medium truncate" style={{ color: theme.textMuted }}>
                           Total Games
                         </div>
-                        <div className="mt-1 font-mono text-xl font-bold tabular-nums">
+                        <div className="mt-1 font-mono text-lg sm:text-xl font-bold tabular-nums truncate">
                           {totalGames.toLocaleString()}
                         </div>
                         <div
-                          className="mt-0.5 text-[11px] font-mono tabular-nums"
+                          className="mt-0.5 text-[11px] font-mono tabular-nums truncate"
                           style={{ color: theme.textMuted }}
                         >
                           {totalWins}W · {totalLosses}L
                         </div>
                       </div>
 
-                      <div className="px-2.5 py-2 rounded-xl bg-white/[0.04]">
-                        <div className="text-[11px] font-medium" style={{ color: theme.textMuted }}>
+                      <div className="min-w-0 px-2 sm:px-2.5 py-2 rounded-xl bg-white/[0.04]">
+                        <div className="text-[11px] font-medium truncate" style={{ color: theme.textMuted }}>
                           Captures
                         </div>
                         <div
-                          className="mt-1 font-mono text-xl font-bold tabular-nums"
+                          className="mt-1 font-mono text-lg sm:text-xl font-bold tabular-nums truncate"
                           style={{ color: theme.accentPrimary }}
                         >
                           {profile.captures.toLocaleString()}
                         </div>
                         <div
-                          className="mt-0.5 text-[11px] font-mono tabular-nums"
+                          className="mt-0.5 text-[11px] font-mono tabular-nums truncate"
                           style={{ color: theme.textMuted }}
                         >
                           {avgCaptures} / game
                         </div>
                       </div>
 
-                      <div className="px-2.5 py-2 rounded-xl bg-white/[0.04]">
-                        <div className="text-[11px] font-medium" style={{ color: theme.textMuted }}>
+                      <div className="min-w-0 px-2 sm:px-2.5 py-2 rounded-xl bg-white/[0.04]">
+                        <div className="text-[11px] font-medium truncate" style={{ color: theme.textMuted }}>
                           Win Rate
                         </div>
-                        <div className="mt-1 font-mono text-xl font-bold tabular-nums text-emerald-400">
+                        <div className="mt-1 font-mono text-lg sm:text-xl font-bold tabular-nums text-emerald-400 truncate">
                           {winRate}%
                         </div>
                         <div
-                          className="mt-0.5 text-[11px] font-mono tabular-nums"
+                          className="mt-0.5 text-[11px] font-mono tabular-nums truncate"
                           style={{ color: theme.textMuted }}
                         >
                           {totalWins} {totalWins === 1 ? 'victory' : 'victories'}
@@ -679,6 +696,124 @@ export const PlayerProfileSheet: React.FC<PlayerProfileSheetProps> = ({
                           </span>
                         </span>
                       </div>
+                    </div>
+                  </div>
+
+                  {/* Tabletop Preferences: Haptic Intensity Slider */}
+                  <div className="space-y-2.5">
+                    <div
+                      className="text-xs font-semibold"
+                      style={{ color: theme.textMuted }}
+                    >
+                      Tabletop Preferences
+                    </div>
+
+                    <div className="rounded-2xl p-3.5 sm:p-4 bg-black/26 border border-white/10 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <label
+                          htmlFor="haptic-intensity-slider"
+                          className="flex items-center gap-2 text-sm font-semibold cursor-pointer"
+                        >
+                          <Vibrate
+                            className="w-4 h-4 shrink-0"
+                            style={{ color: theme.accentPrimary }}
+                          />
+                          <span>Haptic Intensity</span>
+                        </label>
+                        <span
+                          className="font-mono text-xs font-bold tabular-nums"
+                          style={{ color: hapticIntensity === 'none' ? theme.textMuted : theme.accentPrimary }}
+                        >
+                          {activeHapticOption.label}
+                        </span>
+                      </div>
+
+                      {/* Custom Stepped Brass Slider Track + Native Range Input */}
+                      <div className="relative h-9 flex items-center select-none">
+                        <div className="pointer-events-none relative w-full h-2 rounded-full bg-white/10 overflow-hidden">
+                          <div
+                            className="h-full rounded-full transition-all duration-150"
+                            style={{
+                              width: `${(hapticIndex / 3) * 100}%`,
+                              backgroundColor: theme.accentPrimary,
+                            }}
+                          />
+                        </div>
+
+                        {/* Step Detent Notches */}
+                        <div className="pointer-events-none absolute inset-x-0 flex items-center justify-between px-[3px]">
+                          {hapticOptions.map((opt, idx) => {
+                            const reached = idx <= hapticIndex;
+                            return (
+                              <span
+                                key={opt.id}
+                                className="w-2.5 h-2.5 rounded-full border transition-colors"
+                                style={{
+                                  backgroundColor: reached ? theme.accentPrimary : '#241812',
+                                  borderColor: reached
+                                    ? '#FFF3CE'
+                                    : 'rgba(255, 255, 255, 0.25)',
+                                }}
+                              />
+                            );
+                          })}
+                        </div>
+
+                        {/* Visual Brass Thumb */}
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-5 rounded-full border-2 shadow-lg transition-[left] duration-150"
+                          style={{
+                            left: `calc(${(hapticIndex / 3) * 100}% + ${10 - (hapticIndex / 3) * 20}px)`,
+                            backgroundColor: '#F5D782',
+                            borderColor: '#1A120E',
+                            boxShadow: `0 0 12px ${theme.accentPrimary}66`,
+                          }}
+                        />
+
+                        <input
+                          id="haptic-intensity-slider"
+                          type="range"
+                          min={0}
+                          max={3}
+                          step={1}
+                          value={hapticIndex}
+                          aria-label="Haptic Intensity"
+                          aria-valuetext={`${activeHapticOption.label} — ${activeHapticOption.hint}`}
+                          onChange={(e) => {
+                            const nextIdx = Math.max(0, Math.min(3, Number(e.target.value)));
+                            onChangeHapticIntensity(HAPTIC_INTENSITY_LEVELS[nextIdx]);
+                          }}
+                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                        />
+                      </div>
+
+                      {/* Direct-Tap Intensity Labels (None / Low / Medium / High) */}
+                      <div className="grid grid-cols-4 gap-1">
+                        {hapticOptions.map((opt) => {
+                          const selected = opt.id === hapticIntensity;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => onChangeHapticIntensity(opt.id)}
+                              className="min-h-[36px] rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
+                              style={{
+                                backgroundColor: selected
+                                  ? `${theme.accentPrimary}26`
+                                  : 'transparent',
+                                color: selected ? theme.accentPrimary : theme.textMuted,
+                              }}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      <p className="text-[11px]" style={{ color: theme.textMuted }}>
+                        {activeHapticOption.hint} · Applied to dice rolls, pawn hops, captures, and celebrations.
+                      </p>
                     </div>
                   </div>
 
